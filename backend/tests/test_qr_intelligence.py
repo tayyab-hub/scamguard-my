@@ -50,6 +50,27 @@ def test_decoder_rejects_empty_corrupt_misleading_and_oversized_files(data, mime
     assert error.value.code == code
 
 
+@pytest.mark.parametrize("disallowed_format", ["GIF", "TIFF", "BMP"])
+def test_decoder_never_hands_other_formats_to_their_pillow_parsers(disallowed_format, monkeypatch):
+    # A real GIF/TIFF/BMP holding a QR code, declared as PNG, is rejected as unreadable and the
+    # GIF, TIFF and BMP plugins are never asked to parse the upload.
+    image = Image.open(BytesIO(qr_image_bytes("https://example.com/", "PNG"))).convert("RGB")
+    output = BytesIO()
+    image.save(output, format=disallowed_format)
+    opened_with = []
+    real_open = Image.open
+
+    def recording_open(fp, mode="r", formats=None):
+        opened_with.append(formats)
+        return real_open(fp, mode, formats)
+
+    monkeypatch.setattr(Image, "open", recording_open)
+    with pytest.raises(QRImageError) as error:
+        decode_qr_image(output.getvalue(), "image/png", **LIMITS)
+    assert error.value.code == "QR_IMAGE_INVALID"
+    assert opened_with == [("PNG", "JPEG", "WEBP")]
+
+
 def test_decoder_rejects_excessive_dimensions_and_no_qr():
     output = BytesIO()
     Image.new("L", (4097, 2), 255).save(output, format="PNG")

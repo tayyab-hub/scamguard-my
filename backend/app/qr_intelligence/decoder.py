@@ -16,6 +16,7 @@ from PIL import Image, UnidentifiedImageError
 DECODER_LIBRARY = "zxing-cpp"
 DECODER_VERSION = version("zxing-cpp")
 SUPPORTED_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
+ALLOWED_PILLOW_FORMATS = tuple(SUPPORTED_FORMATS)
 
 
 # Decoder failure with a stable public code/message translated to a 422 by the upload route.
@@ -94,7 +95,9 @@ def decode_qr_image(
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(data)) as candidate:
+            # Only the PNG, JPEG and WebP parsers may read an upload, so no other Pillow plugin
+            # (TIFF, GIF, PDF, XBM and so on) ever parses untrusted bytes.
+            with Image.open(BytesIO(data), formats=ALLOWED_PILLOW_FORMATS) as candidate:
                 actual_format = candidate.format
                 width, height = candidate.size
                 if actual_format not in SUPPORTED_FORMATS:
@@ -123,7 +126,7 @@ def decode_qr_image(
             # verify checks the container and consumes parser state, so reopen it for pixel
             # conversion. Dimension limits matter because a small compressed file can expand
             # into a huge image.
-            with Image.open(BytesIO(data)) as candidate:
+            with Image.open(BytesIO(data), formats=ALLOWED_PILLOW_FORMATS) as candidate:
                 # A fresh, single-channel pixel buffer strips EXIF and other container metadata.
                 pixels = candidate.convert("L")
                 pixels.load()
