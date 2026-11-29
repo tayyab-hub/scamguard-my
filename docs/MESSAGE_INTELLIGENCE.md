@@ -1,11 +1,11 @@
 # Task 3 message intelligence
 
 > **Current behaviour (29 November 2026, branch `feat/final-hardening`).** Versions:
-> `message-tfidf-logreg-v3`, `message-rules-v4`, `message-fusion-v5`, `message-embedded-v1`.
+> `message-tfidf-logreg-v3`, `message-rules-v5`, `message-fusion-v6`, `message-embedded-v1`.
 > The calibrated value (logistic calibration of logit P(SCAM), logit P(SPAM) and the rule score;
-> test ECE 0.0096) is only the starting point: tactic floors, the no-rule-evidence cap below
+> test ECE 0.0096 and Brier 0.0148 for both fusion v5 and v6) is only the starting point: tactic floors, the no-rule-evidence cap below
 > High, protective/service/official-notice caps, embedded link/phone raises and abstention can
-> change it, so the stored `risk_score` is an advisory score, not always an exact probability
+> change it, and a Caution resting only on the model needs at least 0.07 (fusion v6), so the stored `risk_score` is an advisory score, not always an exact probability
 > (`components.fusion.reason` names the rule that applied). Confidence is separate
 > (0.7 × model confidence + 0.3 × evidence strength, lowered on model/rule disagreement) and is
 > shown as limited / moderate / strong. The optional external reviewer (OpenAI or Gemini) is off
