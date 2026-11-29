@@ -52,8 +52,13 @@ test('result presentation: real scores, keyboard metadata, pending and live redu
     'aria-valuenow',
     String(Math.round(record.assessment.risk_score * 100)),
   )
+  const confidenceWords: Record<string, string> = {
+    LOW: 'limited',
+    MEDIUM: 'moderate',
+    HIGH: 'strong',
+  }
   await expect(
-    result.getByText(`Confidence: ${record.assessment.confidence_level.toLowerCase()}`),
+    result.getByText(`Confidence: ${confidenceWords[record.assessment.confidence_level]}`),
   ).toBeVisible()
   // A new result scrolls into view and takes focus; stacked layouts also keep a link back to it.
   await expect(page.getByRole('heading', { name: 'Analysis result' })).toBeFocused()

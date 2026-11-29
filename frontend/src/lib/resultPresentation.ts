@@ -13,15 +13,15 @@ export const riskCopy = {
 } as const
 
 export const riskGuidance = {
-  LOW: 'Few meaningful risk indicators were identified. This does not confirm that the content is safe.',
+  LOW: 'No strong warning signs were found. Low does not mean safe, so still check unexpected requests.',
   CAUTION: 'Some indicators need checking. Verify the request independently before acting.',
   ELEVATED: 'Meaningful warning signs were identified. Pause and verify through a trusted channel.',
-  HIGH: 'Strong warning signs were identified. Avoid acting on this request until independently verified.',
+  HIGH: 'Strong warning signs were identified. This is a strong warning, not proof: do not pay, reply or share codes until you have checked through an official channel.',
   INSUFFICIENT_EVIDENCE:
-    'Available evidence is not sufficient to determine whether this content is trustworthy or malicious. This is not a low-risk or safe result.',
+    'There is not enough information to judge this content either way. This is not a low-risk or safe result.',
 } as const
 
-export const SCORE_PRESENTATION_VERSION = 'risk-presentation-v2'
+export const SCORE_PRESENTATION_VERSION = 'risk-presentation-v3'
 const urlRanks = { LOW: 0, CAUTION: 1, ELEVATED: 2, HIGH: 3 } as const
 
 // Narrow the TypeScript union to a direct URL result, excluding QR wrappers with url_model
@@ -77,8 +77,8 @@ export function riskScorePresentation(assessment: Assessment) {
             ? 'No numeric QR risk score'
             : calibrated
               ? qr
-                ? 'Routed calibrated risk score'
-                : 'Calibrated risk score'
+                ? 'Routed advisory risk score'
+                : 'Advisory risk score'
               : qr
                 ? 'Routed Message fusion score'
                 : 'Message fusion score',
@@ -90,7 +90,7 @@ export function riskScorePresentation(assessment: Assessment) {
           : qr && qrRoute !== 'MESSAGE'
             ? 'QR decoding and structural metadata do not have a defensible numeric fraud score. The result therefore avoids invented precision.'
             : calibrated
-              ? 'The score is calibrated on held-out historical SMS: among test messages that scored around this value, roughly this many in 100 were scams. Bands: Caution from 5, Elevated from 35, High from 70. A documented scam tactic can raise the score to its band minimum. It is not a guarantee for this message, and new scam styles may differ.'
+              ? 'The score starts from a value calibrated on held-out historical SMS: among test messages with that value, roughly that many in 100 were scams. Safety rules can then change it: a documented scam tactic raises it to the lowest value of a band, and a genuine bank or service notice is kept below a band. The final number is therefore an advisory score, not always an exact probability. Bands: Caution from 5, Elevated from 35, High from 70. It is not a guarantee for this message, and new scam styles may differ.'
               : 'The stored Message fusion score is multiplied by 100 and rounded to a whole number. It combines local model and rule signals, with bounded contextual review when available. Rounding never changes the risk level.',
   }
 }

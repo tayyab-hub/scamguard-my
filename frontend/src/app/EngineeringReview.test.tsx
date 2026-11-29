@@ -148,7 +148,7 @@ describe('Reviewed evidence presentation', () => {
         })}
       />,
     )
-    expect(screen.getByText('Calibrated risk score')).toBeInTheDocument()
+    expect(screen.getByText('Advisory risk score')).toBeInTheDocument()
   })
 
   it('labels calibrated v3 scores and keeps historical v2 wording', () => {
@@ -162,14 +162,16 @@ describe('Reviewed evidence presentation', () => {
       },
     })
     const { unmount } = render(<MessageResult assessment={calibrated} />)
-    expect(screen.getByText('Calibrated risk score')).toBeInTheDocument()
+    expect(screen.getByText('Advisory risk score')).toBeInTheDocument()
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '23')
     expect(
-      screen.getByText('Calibrated on historical SMS; not a guarantee for this message.'),
+      screen.getByText(
+        'Calibrated on historical SMS, then adjusted by safety rules; not a guarantee.',
+      ),
     ).toBeInTheDocument()
     unmount()
     render(<MessageResult assessment={messageAssessmentSchema.parse(historical)} />)
     expect(screen.getByText('Message fusion score')).toBeInTheDocument()
-    expect(screen.queryByText('Calibrated risk score')).not.toBeInTheDocument()
+    expect(screen.queryByText('Advisory risk score')).not.toBeInTheDocument()
   })
 })

@@ -156,12 +156,16 @@ function confidenceNote(assessment: Assessment) {
 
 // Show unavailable when confidence_score is null; otherwise display the stored strength label.
 // The explanation of what it measures lives in "How to read this score".
+// Confidence uses its own words (limited/moderate/strong) so it is never read as the risk level;
+// in the usability study a "Confidence: low" line beside a High verdict was misread as "Low".
+const confidenceWords = { LOW: 'limited', MEDIUM: 'moderate', HIGH: 'strong' } as const
+
 export function ConfidenceBadge({ assessment }: { assessment: Assessment }) {
   const unavailable = assessment.confidence_score === null
   return (
     <p className="confidence-line">
       <Signal size={13} aria-hidden="true" />
-      Confidence: {unavailable ? 'unavailable' : assessment.confidence_level.toLowerCase()}
+      Confidence: {unavailable ? 'unavailable' : confidenceWords[assessment.confidence_level]}
     </p>
   )
 }
@@ -273,6 +277,13 @@ export function AnalysisResultHero({ assessment }: { assessment: Assessment }) {
           <p className="risk-guidance mt-2 text-xs font-medium leading-5 text-body">
             {riskGuidance[assessment.risk_level]}
           </p>
+          {(isURLAssessment(assessment) || isQRAssessment(assessment)) && (
+            <p className="mt-1.5 text-[12px] font-semibold leading-5 text-body">
+              {isURLAssessment(assessment)
+                ? 'SCAMGUARD did not open or visit this link.'
+                : 'SCAMGUARD did not open the decoded content.'}
+            </p>
+          )}
           <p className="mt-1.5 text-[12px] leading-5 text-muted">{assessment.summary}</p>
         </div>
         <RiskScoreDisplay assessment={assessment} noteId={noteId} />
@@ -295,15 +306,15 @@ export function AnalysisResultHero({ assessment }: { assessment: Assessment }) {
               : isPhoneAssessment(assessment)
                 ? 'No invented probability or category-to-number conversion.'
                 : isCalibratedMessageScore(assessment)
-                  ? 'Calibrated on historical SMS; not a guarantee for this message.'
+                  ? 'Calibrated on historical SMS, then adjusted by safety rules; not a guarantee.'
                   : 'Combined indicator strength, not a scam percentage.'}
           </span>{' '}
           {isURLAssessment(assessment)
-            ? 'The website was not opened; HTTPS does not guarantee safety. '
+            ? 'HTTPS does not guarantee safety. '
             : isPhoneAssessment(assessment)
               ? 'The number was not called, messaged or sent to a reputation service. '
               : isQRAssessment(assessment)
-                ? 'The QR content was decoded locally and not opened or contacted. '
+                ? 'The QR content was decoded locally. '
                 : ''}
           Advisory, not a guarantee.
         </p>

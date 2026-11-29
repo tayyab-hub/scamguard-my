@@ -204,7 +204,7 @@ describe('persistent submission UI', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Analyse content' }))
     expect(await screen.findByText('Analysis completed.')).toBeInTheDocument()
     expect(screen.getByText('High risk')).toBeInTheDocument()
-    expect(screen.getByText('Confidence: high')).toBeInTheDocument()
+    expect(screen.getByText('Confidence: strong')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Evidence' }))
     expect(
       within(screen.getByRole('tabpanel', { name: 'Detected evidence' })).getByText(

@@ -101,6 +101,12 @@ describe('URL intelligence results', () => {
     await submit()
     expect(await screen.findByText('Analysis completed.')).toBeInTheDocument()
     expect(screen.getByText(label)).toBeInTheDocument()
+    // Usability fixes: the inert-link promise sits under the verdict, and Low/High carry their
+    // meaning in the first line rather than only in the limits.
+    expect(screen.getByText('SCAMGUARD did not open or visit this link.')).toBeInTheDocument()
+    if (risk === 'LOW') expect(screen.getByText(/Low does not mean safe/)).toBeInTheDocument()
+    if (risk === 'HIGH') expect(screen.getByText(/strong warning, not proof/)).toBeInTheDocument()
+    expect(screen.queryByText(/Confidence: (low|medium|high)$/)).not.toBeInTheDocument()
     if (risk === 'INSUFFICIENT_EVIDENCE') {
       expect(screen.queryByRole('meter')).not.toBeInTheDocument()
       expect(screen.getByText('Not enough evidence to score.')).toBeInTheDocument()
