@@ -84,3 +84,14 @@ test('reduced motion keeps offline authentication keyboard accessible', async ({
   await expect(page.getByRole('heading', { name: 'Help & Support' })).toBeFocused()
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
 })
+
+test('built SPA is served with the production security headers', async ({ page }) => {
+  const response = await page.goto('/login')
+  const headers = response!.headers()
+  expect(headers['content-security-policy']).toContain("default-src 'self'")
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['content-security-policy']).toContain("object-src 'none'")
+  expect(headers['x-frame-options']).toBe('DENY')
+  expect(headers['referrer-policy']).toBe('no-referrer')
+  expect(headers['permissions-policy']).toContain('camera=(self)')
+})

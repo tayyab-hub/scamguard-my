@@ -51,11 +51,20 @@ export default defineConfig({
         AI_REVIEW_ENABLED: 'false',
       },
     },
-    {
-      command: 'npm run dev -- --port 5175',
-      url: 'http://127.0.0.1:5175',
-      reuseExistingServer: false,
-      env: { API_PROXY_TARGET: 'http://127.0.0.1:8002' },
-    },
+    // E2E_BUILT=1 runs the same suite against the built site with the production security
+    // headers (CSP) from vercel.json instead of the Vite dev server. Run `npm run build` first.
+    process.env.E2E_BUILT === '1'
+      ? {
+          command: 'node e2e-preview/serve.mjs',
+          url: 'http://127.0.0.1:5175',
+          reuseExistingServer: false,
+          env: { PORT: '5175', API_PROXY_TARGET: 'http://127.0.0.1:8002' },
+        }
+      : {
+          command: 'npm run dev -- --port 5175',
+          url: 'http://127.0.0.1:5175',
+          reuseExistingServer: false,
+          env: { API_PROXY_TARGET: 'http://127.0.0.1:8002' },
+        },
   ],
 })

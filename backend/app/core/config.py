@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     )
     session_cookie_name: str = "scamguard_session"
     session_ttl_hours: int = Field(default=168, ge=1, le=720)
+    # A session that is not used for this long is revoked (OWASP suggests 15-30 minutes of
+    # inactivity for low-risk applications); the absolute limit above still applies.
+    session_idle_minutes: int = Field(default=30, ge=5, le=10080)
     cookie_secure: bool = False
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     login_rate_limit: int = Field(default=10, ge=1, le=100)

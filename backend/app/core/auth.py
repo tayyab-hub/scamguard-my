@@ -86,8 +86,9 @@ def require_allowed_origin(request: Request) -> None:
 Database = Annotated[Session, Depends(get_session, use_cache=False)]
 
 
-# Digest the cookie, join it to its user and reject missing, expired or revoked sessions with
-# 401. Refresh last_used_at at most once per five minutes and return the validated pair.
+# Digest the cookie, join it to its user and reject missing, expired, idle or revoked sessions
+# with 401. A session idle for longer than session_idle_minutes is revoked. Refresh last_used_at
+# at most once per five minutes and return the validated pair.
 def require_authenticated_session(request: Request, session: Database) -> AuthenticatedSession:
     raw_token = request.cookies.get(request.app.state.settings.session_cookie_name)
     if not raw_token:
@@ -102,6 +103,15 @@ def require_authenticated_session(request: Request, session: Database) -> Authen
     if row is None or row.AuthSession.revoked_at is not None or row.AuthSession.expires_at <= now:
         raise ApiError(401, "INVALID_SESSION", "Your session is no longer valid. Sign in again.")
     auth_session = row.AuthSession
+    idle_limit = timedelta(minutes=request.app.state.settings.session_idle_minutes)
+    if auth_session.last_used_at <= now - idle_limit:
+        auth_session.revoked_at = now
+        session.commit()
+        raise ApiError(
+            401,
+            "INVALID_SESSION",
+            "Your session ended after a period of inactivity. Sign in again.",
+        )
     if auth_session.last_used_at <= now - timedelta(minutes=5):
         auth_session.last_used_at = now
         session.commit()

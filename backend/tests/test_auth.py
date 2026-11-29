@@ -440,6 +440,28 @@ def test_invalid_expired_and_missing_sessions_are_rejected(auth_client):
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
+def test_idle_session_is_revoked_while_a_recently_used_one_stays_valid(auth_client):
+    client, engine = auth_client
+    assert signup(client).status_code == 201
+    with Session(engine) as session:
+        auth_session = session.scalar(select(AuthSession))
+        auth_session.last_used_at = datetime.now(UTC) - timedelta(minutes=29)
+        session.commit()
+    assert client.get("/api/v1/auth/me").status_code == 200
+    with Session(engine) as session:
+        auth_session = session.scalar(select(AuthSession))
+        assert auth_session.last_used_at > datetime.now(UTC) - timedelta(minutes=1)
+        auth_session.last_used_at = datetime.now(UTC) - timedelta(minutes=31)
+        session.commit()
+    response = client.get("/api/v1/auth/me")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "INVALID_SESSION"
+    with Session(engine) as session:
+        assert session.scalar(select(AuthSession)).revoked_at is not None
+    # A revoked idle session stays invalid even if it is used again straight away.
+    assert client.get("/api/v1/auth/me").status_code == 401
+
+
 def test_origin_and_csrf_protect_state_changes(auth_client):
     client, _ = auth_client
     missing_origin = client.post(
