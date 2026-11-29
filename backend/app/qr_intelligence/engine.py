@@ -228,9 +228,8 @@ class QRIntelligenceEngine:
         elif payload.route == "PHONE" and payload.routed_content:
             underlying = self.phone_engine.analyse(payload.routed_content)
         elif payload.route == "MESSAGE" and payload.routed_content:
-            # This calls the same Message pipeline as direct text submission, including optional
-            # ambiguous-text review when an operator has enabled/configured it. QR decoding does
-            # not itself contact that provider.
+            # This calls the same local Message pipeline as direct text submission. QR content
+            # never asks for consent, so the optional external reviewer is not used here.
             underlying = self.message_engine.analyse(payload.routed_content)
 
         payment_components = None

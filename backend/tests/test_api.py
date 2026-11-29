@@ -37,6 +37,8 @@ def test_capabilities_do_not_enable_analysis(client):
         "analysis_available": False,
         "supported_inputs": [],
         "reason": "Analysis is not enabled in this release.",
+        "external_review_available": False,
+        "external_review_provider": None,
     }
     assert client.post("/api/v1/analyse", json={"content": "test-only"}).status_code == 404
 

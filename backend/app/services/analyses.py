@@ -123,7 +123,10 @@ def record_submission(
             if data.input_type == InputType.PHONE
             else engine
         )
-        result = selected_engine.analyse(data.content)
+        if selected_engine is engine:
+            result = engine.analyse(data.content, allow_external_review=data.external_review)
+        else:
+            result = selected_engine.analyse(data.content)
         record.status = AnalysisStatus.COMPLETED
         record.risk_level = result.risk_level
         record.risk_score = result.risk_score

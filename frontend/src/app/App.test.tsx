@@ -377,7 +377,7 @@ describe('application routes and API states', () => {
     expect(await screen.findByRole('heading', { name: 'Help & Support' })).toBeInTheDocument()
     expect(screen.getAllByRole('group')).toHaveLength(22)
     await user.type(screen.getByLabelText('Search help'), 'QR')
-    expect(screen.getByText('8 answers available')).toBeInTheDocument()
+    expect(screen.getByText('9 answers available')).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Search help'))
     await user.click(screen.getByRole('button', { name: 'Prepare feedback' }))
     expect(screen.getByText('Choose a feedback category.')).toBeInTheDocument()

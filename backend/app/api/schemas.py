@@ -51,3 +51,7 @@ class CapabilitiesResponse(BaseModel):
     analysis_available: bool = False
     supported_inputs: list[InputType] = []
     reason: str = "Analysis is not enabled in this release."
+    # Whether an operator configured the optional external Message reviewer. It still runs only
+    # when the person ticks the per-message consent box.
+    external_review_available: bool = False
+    external_review_provider: str | None = None

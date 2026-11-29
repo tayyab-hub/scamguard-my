@@ -65,9 +65,11 @@ class MessageIntelligenceEngine:
         self.phone_engine = phone_engine
 
     # Given message text, run local components and review only eligible ambiguous cases when a
-    # provider exists. Fuse outputs and return a presentation-ready MessageAssessment; provider
-    # failures are converted to status by perform_ai_review.
-    def analyse(self, text: str) -> MessageAssessment:
+    # provider exists AND the person explicitly allowed external review for this message. The
+    # default is local-only, so no caller (direct text, QR-routed text) can send content to a
+    # third party without consent. Provider failures are converted to status by
+    # perform_ai_review.
+    def analyse(self, text: str, *, allow_external_review: bool = False) -> MessageAssessment:
         classification = self.classifier.predict(text)
         embedded = assess_embedded(text, self.url_engine, self.phone_engine)
         trusted = tuple(f.source for f in embedded if f.kind == "LINK" and f.trusted and f.source)
@@ -77,6 +79,12 @@ class MessageIntelligenceEngine:
         )
         if self.provider is None:
             ai = AIReview(status=AIStatus.UNAVAILABLE if self.unavailable_ai else AIStatus.DISABLED)
+        elif not allow_external_review:
+            ai = AIReview(
+                status=AIStatus.NOT_REQUESTED,
+                provider=self.provider.provider_name,
+                model=self.provider.model_name,
+            )
         elif ambiguous:
             ai = perform_ai_review(self.provider, text)
         else:

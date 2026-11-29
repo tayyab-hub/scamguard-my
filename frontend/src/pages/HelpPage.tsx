@@ -75,7 +75,7 @@ const faqs = [
   ],
   [
     'Is submitted content sent to an external AI service?',
-    'No external AI is required. Contextual external review remains optional and disabled by default for Message analysis. Phone numbers are never sent to that optional service; Phone Intelligence uses only bundled local numbering metadata.',
+    "No external AI is required: SCAMGUARD's own engines check every submission. An optional external review exists for controlled demonstrations. When an operator switches it on, it runs for a message only after you tick the consent box on the Analyse page. Phone numbers and QR content are never sent to that service; Phone Intelligence uses only bundled local numbering metadata.",
   ],
   [
     'Why are dashboard values unavailable?',

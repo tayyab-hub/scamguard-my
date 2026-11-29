@@ -27,6 +27,9 @@ class AnalysisCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     input_type: InputType
     content: str = Field(strict=True)
+    # Explicit, per-message consent for the optional external reviewer. Off unless the person
+    # ticks the box; ignored for URL and Phone, which never use an external service.
+    external_review: bool = Field(default=False, strict=True)
 
     # Validate URL/Phone raw text before trimming so hidden controls are not silently removed.
     # Return trimmed, nonempty Unicode text or raise ValueError for FastAPI's 422 handler.

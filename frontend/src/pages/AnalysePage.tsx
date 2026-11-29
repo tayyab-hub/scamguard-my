@@ -114,6 +114,8 @@ export function AnalysePage() {
   const [cameraPayload, setCameraPayload] = useState<CameraPayload | null>(null)
   const [sampleMode, setSampleMode] = useState<AnalysisMode | null>(null)
   const [qrAttempted, setQrAttempted] = useState(false)
+  // Per-message consent for the optional external reviewer; never remembered between checks.
+  const [externalReview, setExternalReview] = useState(false)
   const [touched, setTouched] = useState<Record<DraftMode, boolean>>({
     MESSAGE: false,
     URL: false,
@@ -176,6 +178,13 @@ export function AnalysePage() {
   ].filter((value): value is string => value !== null)
   const intelligenceLabel = availableIntelligence.join(', ').replace(/, ([^,]*)$/, ' and $1')
   const available = canStore && capabilities.data?.submission_inputs.includes(inputType)
+  const reviewer = !capabilities.isError && capabilities.data?.external_review_available === true
+  const reviewerName =
+    capabilities.data?.external_review_provider === 'gemini'
+      ? 'Google Gemini'
+      : capabilities.data?.external_review_provider === 'openai'
+        ? 'OpenAI'
+        : 'An external AI service'
   const validation =
     inputType === 'QR'
       ? (qrSource === 'CAMERA' ? cameraPayload : qrFile)
@@ -304,9 +313,12 @@ export function AnalysePage() {
                   // the correct draft must not depend on a later render's state.
                   const mode = inputType
                   submit(
-                    { input_type: mode, content: content.trim() },
+                    mode === 'MESSAGE' && reviewer && externalReview
+                      ? { input_type: mode, content: content.trim(), external_review: true }
+                      : { input_type: mode, content: content.trim() },
                     {
                       onSuccess: () => {
+                        setExternalReview(false)
                         setDrafts((previous) => ({ ...previous, [mode]: '' }))
                         setTouched((previous) => ({ ...previous, [mode]: false }))
                         setSubmitAttempted((previous) => ({ ...previous, [mode]: false }))
@@ -532,12 +544,30 @@ export function AnalysePage() {
                         ? 'Only the decoded payload and assessment are saved to your private history. No camera image is uploaded.'
                         : 'The decoded payload and assessment are stored privately. The original image is discarded after in-memory decoding.'
                       : inputType === 'MESSAGE' && canAnalyseMessage
-                        ? 'This analysis is stored in your private account history. Local analysis runs first; optional external contextual review remains disabled by default. Use non-sensitive content only.'
+                        ? reviewer
+                          ? `This analysis is stored in your private account history. SCAMGUARD checks the message with its own engines. ${reviewerName} is asked for a second opinion only if you tick the box below. Use non-sensitive content only.`
+                          : "This analysis is stored in your private account history. The message is checked only by SCAMGUARD's own engines and is not sent to any other company. Use non-sensitive content only."
                         : inputType === 'PHONE'
                           ? 'The normalized number and assessment are stored in your private history. No external phone or identity lookup is performed.'
                           : 'This analysis is stored in your private account history. Other users cannot access it. Use non-sensitive content only.'
                     : 'Nothing is submitted while analysis is unavailable.'}
                 </p>
+                {available && inputType === 'MESSAGE' && canAnalyseMessage && reviewer && (
+                  <label className="mt-3 flex items-start gap-2 text-[12px] leading-5 text-muted">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={externalReview}
+                      disabled={submission.isPending}
+                      onChange={(event) => setExternalReview(event.target.checked)}
+                    />
+                    <span>
+                      Also ask {reviewerName} for a second opinion if the result is unclear. A copy
+                      of this message (with codes and card numbers removed) is sent to that company,
+                      which may keep it.
+                    </span>
+                  </label>
+                )}
                 {submission.isPending && (
                   <p
                     role="status"

@@ -75,7 +75,7 @@ def test_engine_failure_logs_correlation_without_private_content(auth_client, mo
     signup(client)
     private = "private-content-must-not-be-logged"
 
-    def fail(_content):
+    def fail(_content, **_options):
         raise RuntimeError(private)
 
     monkeypatch.setattr(client.app.state.message_engine, "analyse", fail)

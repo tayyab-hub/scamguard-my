@@ -2,7 +2,7 @@
 // retained drafts on failure, cache invalidation, stored-result rendering and safe score
 // semantics. Actual PostgreSQL persistence belongs to browser/backend integration suites.
 
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '../test/render'
@@ -257,6 +257,49 @@ describe('persistent submission UI', () => {
       headers: { 'Content-Type': 'application/json' },
     })
     expect(screen.getByText('No assessment yet')).toBeInTheDocument()
+  })
+
+  it('keeps Message checks local unless the person ticks the external review box', async () => {
+    const live = {
+      ...caps,
+      analysis_available: true,
+      supported_inputs: ['MESSAGE', 'URL', 'PHONE'],
+    }
+    const local = setup(undefined, false, live)
+    renderApp('/analyse')
+    await screen.findByLabelText('Message content')
+    expect(await screen.findByText(/not sent to any other company/)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    local.mockReset()
+    cleanup()
+
+    const fetchMock = setup(undefined, false, {
+      ...live,
+      external_review_available: true,
+      external_review_provider: 'gemini',
+    })
+    renderApp('/analyse')
+    const input = await screen.findByLabelText('Message content')
+    const consent = await screen.findByRole('checkbox', { name: /Google Gemini/ })
+    expect(consent).not.toBeChecked()
+    fireEvent.change(input, { target: { value: 'Test-only message one' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Analyse content' }))
+    expect(await screen.findByText('Submission recorded.')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'Test-only message two' } })
+    await userEvent.click(screen.getByRole('checkbox', { name: /Google Gemini/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Analyse content' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(2),
+    )
+    const bodies = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => JSON.parse(init!.body as string))
+    expect(bodies[0]).toEqual({ input_type: 'MESSAGE', content: 'Test-only message one' })
+    expect(bodies[1]).toEqual({
+      input_type: 'MESSAGE',
+      content: 'Test-only message two',
+      external_review: true,
+    })
   })
 
   it('validates and records URL without visiting it', async () => {

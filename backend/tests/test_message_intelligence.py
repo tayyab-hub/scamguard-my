@@ -160,10 +160,33 @@ def test_ai_high_risk_without_exact_evidence_is_rejected():
 def test_ai_failure_is_safe_and_local_engine_still_completes(classifier):
     provider = StubProvider(failure=TimeoutError("provider timeout"))
     result = MessageIntelligenceEngine(classifier, provider).analyse(
-        "Please transfer the item tomorrow"
+        "Please transfer the item tomorrow", allow_external_review=True
     )
     assert result.ai.status == AIStatus.ERROR
     assert result.components["local_model"]["used"] is True
+
+
+def test_configured_reviewer_is_never_called_without_explicit_consent(classifier):
+    provider = StubProvider(failure=AssertionError("provider must not be called"))
+    engine = MessageIntelligenceEngine(classifier, provider)
+    for text in ("Please transfer the item tomorrow", "Hi, can you send me the code you got"):
+        result = engine.analyse(text)
+        assert result.ai.status == AIStatus.NOT_REQUESTED
+        assert result.components["external_ai"]["contributed"] is False
+    assert provider.received is None
+
+
+def test_external_review_consent_defaults_off_and_must_be_a_real_boolean():
+    from pydantic import ValidationError
+
+    from app.api.analysis_schemas import AnalysisCreate
+
+    assert AnalysisCreate(input_type="MESSAGE", content="hello there").external_review is False
+    assert AnalysisCreate(
+        input_type="MESSAGE", content="hello there", external_review=True
+    ).external_review
+    with pytest.raises(ValidationError):
+        AnalysisCreate(input_type="MESSAGE", content="hello there", external_review="yes")
 
 
 def test_redaction_preserves_non_secret_context_and_prompt_injection_text():

@@ -143,7 +143,10 @@ def capabilities(
         if engine is not None and (mode != InputType.QR or engine.operational)
     ]
     degraded_url = state.url_engine is not None and state.url_engine.classifier is None
+    reviewer = getattr(state.message_engine, "provider", None)
     return CapabilitiesResponse(
+        external_review_available=reviewer is not None,
+        external_review_provider=getattr(reviewer, "provider_name", None),
         submission_available=True,
         submission_inputs=supported,
         analysis_available=bool(supported),

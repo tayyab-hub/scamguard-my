@@ -81,7 +81,15 @@ export const messageAssessmentSchema = z.object({
       normalization_applied: z.boolean().optional(),
     }),
     external_ai: z.object({
-      status: z.enum(['DISABLED', 'UNAVAILABLE', 'NOT_NEEDED', 'COMPLETED', 'ERROR', 'INVALID']),
+      status: z.enum([
+        'DISABLED',
+        'UNAVAILABLE',
+        'NOT_NEEDED',
+        'NOT_REQUESTED',
+        'COMPLETED',
+        'ERROR',
+        'INVALID',
+      ]),
       provider: z.string().nullable(),
       model: z.string().nullable(),
       contributed: z.boolean(),
@@ -274,7 +282,11 @@ export const analysisListSchema = z.object({
 })
 export type AnalysisSummary = z.infer<typeof analysisSummarySchema>
 export type MessageAssessment = z.infer<typeof messageAssessmentSchema>
-export type SubmissionInput = { input_type: 'MESSAGE' | 'URL' | 'PHONE'; content: string }
+export type SubmissionInput = {
+  input_type: 'MESSAGE' | 'URL' | 'PHONE'
+  content: string
+  external_review?: boolean
+}
 export type QRSubmissionInput =
   | { input_type: 'QR'; file: File }
   | { input_type: 'QR'; payload: string; decoder: 'BarcodeDetector' | 'zxing-wasm' }
@@ -338,6 +350,9 @@ export const capabilitiesSchema = z.object({
   analysis_available: z.boolean(),
   supported_inputs: z.array(z.enum(['MESSAGE', 'URL', 'PHONE', 'QR'])),
   reason: z.string(),
+  // An operator-configured external reviewer still needs per-message consent.
+  external_review_available: z.boolean().default(false),
+  external_review_provider: z.string().nullable().default(null),
 })
 
 // GET helper: return a Promise of schema-validated data, forwarding an optional cancellation
