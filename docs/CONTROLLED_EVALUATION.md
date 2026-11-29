@@ -111,6 +111,10 @@ The expectations in `backend/scripts/evaluate_final.py` were updated for these t
 with the old expectation recorded in `HISTORICAL_EXPECTATIONS`; with them, 42 of 42 cases pass.
 The Message reproduction now checks the deployed v3 model (the runtime classifier is pinned to the
 v3 artifact since 9 November) and matches its recorded untouched-test confusion matrix
-(macro F1 0.904, accuracy 97.16%). Warm local engine time (30 calls, 95th percentile): Message
-0.60 ms, URL 1.79 ms, Phone 0.05 ms, QR decode and assessment 2.96 ms. These exclude the network,
-the database and the hosted cold start.
+(macro F1 0.904, accuracy 97.16%). After the adopted Message engine (rules v5, fusion v6) the run
+was repeated at 04:00 UTC: still 42 of 42. Warm local engine time (30 calls, 95th percentile):
+Message 0.22 ms, URL 0.61 ms, Phone 0.05 ms, QR decode and assessment 1.03 ms (an earlier run the
+same day, with the laptop busy, gave 0.60, 1.79, 0.05 and 2.96 ms). These exclude the network, the
+database and the hosted cold start. Memory of one backend process on the same laptop: about 97 MiB
+after loading all engines and running 400 analyses (peak 139 MiB), against the 512 MB limit of the
+free Render plan (Render runs Linux, so this is an approximation).
