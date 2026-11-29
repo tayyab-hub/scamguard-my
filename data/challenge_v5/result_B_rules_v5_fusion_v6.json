@@ -1,0 +1,155 @@
+{
+  "label": "B_candidate_rules_v5_fusion_v6",
+  "rules_version": "message-rules-v5",
+  "fusion_version": "message-fusion-v6",
+  "rows": 240,
+  "groups": {
+    "LEGITIMATE": {
+      "n": 115,
+      "warned": 40,
+      "elevated": 14,
+      "warned_pct": 34.8,
+      "elevated_pct": 12.2
+    },
+    "LEGITIMATE|en": {
+      "n": 112,
+      "warned": 44,
+      "elevated": 10,
+      "warned_pct": 39.3,
+      "elevated_pct": 8.9
+    },
+    "LEGITIMATE|link_or_phone": {
+      "n": 25,
+      "warned": 9,
+      "elevated": 4,
+      "warned_pct": 36.0,
+      "elevated_pct": 16.0
+    },
+    "LEGITIMATE|mixed": {
+      "n": 22,
+      "warned": 4,
+      "elevated": 1,
+      "warned_pct": 18.2,
+      "elevated_pct": 4.5
+    },
+    "LEGITIMATE|ms": {
+      "n": 37,
+      "warned": 14,
+      "elevated": 8,
+      "warned_pct": 37.8,
+      "elevated_pct": 21.6
+    },
+    "LEGITIMATE|ms_mixed": {
+      "n": 59,
+      "warned": 18,
+      "elevated": 9,
+      "warned_pct": 30.5,
+      "elevated_pct": 15.3
+    },
+    "LEGITIMATE|no_link_no_phone": {
+      "n": 90,
+      "warned": 31,
+      "elevated": 10,
+      "warned_pct": 34.4,
+      "elevated_pct": 11.1
+    },
+    "SCAM": {
+      "n": 100,
+      "warned": 88,
+      "elevated": 62,
+      "warned_pct": 88.0,
+      "elevated_pct": 62.0
+    },
+    "SCAM|en": {
+      "n": 102,
+      "warned": 90,
+      "elevated": 62,
+      "warned_pct": 88.2,
+      "elevated_pct": 60.8
+    },
+    "SCAM|link_or_phone": {
+      "n": 58,
+      "warned": 55,
+      "elevated": 44,
+      "warned_pct": 94.8,
+      "elevated_pct": 75.9
+    },
+    "SCAM|mixed": {
+      "n": 17,
+      "warned": 15,
+      "elevated": 8,
+      "warned_pct": 88.2,
+      "elevated_pct": 47.1
+    },
+    "SCAM|ms": {
+      "n": 32,
+      "warned": 28,
+      "elevated": 23,
+      "warned_pct": 87.5,
+      "elevated_pct": 71.9
+    },
+    "SCAM|ms_mixed": {
+      "n": 49,
+      "warned": 43,
+      "elevated": 31,
+      "warned_pct": 87.8,
+      "elevated_pct": 63.3
+    },
+    "SCAM|no_link_no_phone": {
+      "n": 42,
+      "warned": 33,
+      "elevated": 18,
+      "warned_pct": 78.6,
+      "elevated_pct": 42.9
+    },
+    "SPAM": {
+      "n": 25,
+      "warned": 11,
+      "elevated": 3,
+      "warned_pct": 44.0,
+      "elevated_pct": 12.0
+    },
+    "SPAM|en": {
+      "n": 24,
+      "warned": 8,
+      "elevated": 4,
+      "warned_pct": 33.3,
+      "elevated_pct": 16.7
+    },
+    "SPAM|link_or_phone": {
+      "n": 5,
+      "warned": 2,
+      "elevated": 1,
+      "warned_pct": 40.0,
+      "elevated_pct": 20.0
+    },
+    "SPAM|mixed": {
+      "n": 6,
+      "warned": 1,
+      "elevated": 0,
+      "warned_pct": 16.7,
+      "elevated_pct": 0.0
+    },
+    "SPAM|ms": {
+      "n": 7,
+      "warned": 6,
+      "elevated": 1,
+      "warned_pct": 85.7,
+      "elevated_pct": 14.3
+    },
+    "SPAM|ms_mixed": {
+      "n": 13,
+      "warned": 7,
+      "elevated": 1,
+      "warned_pct": 53.8,
+      "elevated_pct": 7.7
+    },
+    "SPAM|no_link_no_phone": {
+      "n": 20,
+      "warned": 9,
+      "elevated": 2,
+      "warned_pct": 45.0,
+      "elevated_pct": 10.0
+    }
+  }
+}

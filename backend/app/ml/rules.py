@@ -8,7 +8,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-RULES_VERSION = "message-rules-v4"
+RULES_VERSION = "message-rules-v5"
 URGENCY_COMBINATION_WEIGHT = 0.16
 AUTHORITY_COMBINATION_WEIGHT = 0.14
 PRIZE_COMBINATION_WEIGHT = 0.12
@@ -155,8 +155,12 @@ TACTIC_DEFINITIONS = (
     rule(
         "MONEY_REQUEST",
         "Personal money request",
-        r"\b(lend me (?:some )?(?:money|cash|rm|\$|\d)|can i borrow (?:some )?(?:money|cash|rm|"
-        r"\$|\d)|borrow (?:some|rm|\$)|pinjam (?:duit|wang|rm)|short (?:of|on) "
+        # v5: an amount is matched whole ("lend me RM300", "pinjam RM300"); v4 needed a word
+        # boundary straight after "rm" or the first digit, so these common forms never matched.
+        r"\b(lend me (?:some )?(?:money|cash|(?:rm|\$) ?\d[\d,.]*|\d[\d,.]*)|"
+        r"can i borrow (?:some )?(?:money|cash|(?:rm|\$) ?\d[\d,.]*|\d[\d,.]*)|"
+        r"borrow (?:some|(?:rm|\$) ?\d[\d,.]*)|pinjam (?:duit|wang|(?:rm|\$) ?\d[\d,.]*)|"
+        r"short (?:of|on) "
         r"(?:cash|money)|receive (?:rm|\$) ?\d[\d,.]* (?:then|and) (?:transfer|send)|"
         r"bank in (?:the )?(?:full )?(?:rm|\$|amount|deposit|balance)|"
         r"(?:send|transfer) (?:it|the money|them) to (?:my )?(?:friend'?s?|this|another) "
@@ -357,7 +361,12 @@ SAFETY_CONTEXT = re.compile(
     r"meminta|memberi)\b|"
     r"\bno (?:payment|fee|charge|deposit|upfront \w+)s?\b|"
     r"\b(?:payment|fee)s? (?:is |are )?not (?:required|needed)\b|"
-    r"\btiada (?:bayaran|caj|yuran)\b",
+    r"\btiada (?:bayaran|caj|yuran)\b|"
+    # v5: Manglish protective advice, a Malay negator before an English or colloquial verb
+    # ("jangan share", "jgn bagi"). Verbs of telling are excluded: "jangan beritahu sesiapa" is
+    # a secrecy demand, not protective advice.
+    r"\b(?:jangan|jgn|tak|tidak|x)\s+(?:share|send|give|bagi|forward|click|klik|reply|"
+    r"dedahkan|kongsikan)\b",
     re.IGNORECASE,
 )
 CLAUSE_BREAK = re.compile(r"[.!?;\n]|\b(?:but|however|instead)\b", re.IGNORECASE)
@@ -365,6 +374,35 @@ SPACED_WORD = re.compile(r"(?<!\w)(?:[a-z][ ._-]){2,}[a-z](?!\w)", re.IGNORECASE
 # This small substitution table handles some mixed letter/digit spellings. It is a heuristic
 # with limited language coverage, not general deobfuscation.
 LEET = str.maketrans("013457", "oieast")
+# v5: amounts and times written without a space ("RM300", "USD1500", "2k", "10pm") are not
+# letter/digit spellings. v4 turned "RM300" into "rmeoo", so no pattern containing "rm ?\d"
+# could match the most common Malaysian way of writing an amount.
+NOT_LEET = re.compile(
+    r"(?:rm|usd|sgd|myr|us)\d+|\d+(?:k|mil|am|pm|st|nd|rd|th|h|hrs?|mins?|jam|minit|gb|mb|g)",
+    re.IGNORECASE,
+)
+# v5 benign references. A credential word next to the code it delivers ("Your OTP is 730156",
+# "Kod pengesahan anda ialah 291643"), a masked account or card ("Account no. ****8823",
+# "No. akaun berakhir 5521") and an in-person document instruction ("Sila bawa MyKad", "ready
+# for collection") name something the reader already holds; none of them asks for it. They are
+# discounted only when nothing in the same clause asks for data to be sent, typed or shown.
+DATA_REQUEST = re.compile(
+    r"\b(?:reply|send|provide|share|give|submit|update|confirm|verify|fill|key in|enter|upload|"
+    r"register|balas|hantar|beri(?:kan)?|kongsi|isi|kemas ?kini|sahkan|masukkan|muat naik|"
+    r"sediakan|pass|forward|whatsapp|call|hubungi|telefon|video|camera|kamera|selfie|gambar|"
+    r"photo|snap|tell|inform|read out|maklumkan|beritahu|bagitahu|bacakan)\b",
+    re.IGNORECASE,
+)
+DELIVERED_CODE = re.compile(r"\b\d{4,8}\b")
+MASKED_REFERENCE = re.compile(r"^[\s.:#(]{0,4}(?:ending|ends? (?:in|with)|berakhir|[*x•]{2,})")
+DOCUMENT_IN_PERSON = re.compile(
+    r"\b(?:bring|bawa|carry|present|show|tunjuk(?:kan)?|collect(?:ion)?|ambil|diambil|"
+    r"sedia untuk diambil|ready for collection|siap|dimasukkan ke|credited to|kaunter|counter)\b"
+)
+MALAY_PASSWORD_CHANGED = re.compile(
+    r"kata laluan[\w\s]{0,40}\b(?:telah|sudah|dah)\s+(?:berjaya\s+)?(?:ditukar|dikemas ?kini|"
+    r"diset semula)\b"
+)
 
 
 def rule_text(text: str) -> tuple[str, list[int]]:
@@ -384,8 +422,11 @@ def rule_text(text: str) -> tuple[str, list[int]]:
         offsets.extend([index] * len(normalized))
     normalized = "".join(characters)
     for token in re.finditer(r"\b[a-z0-9]+\b", normalized):
-        if any(c.isalpha() for c in token.group()) and any(c.isdigit() for c in token.group()):
-            characters[token.start() : token.end()] = token.group().translate(LEET)
+        value = token.group()
+        if NOT_LEET.fullmatch(value):
+            continue
+        if any(c.isalpha() for c in value) and any(c.isdigit() for c in value):
+            characters[token.start() : token.end()] = value.translate(LEET)
     normalized = "".join(characters)
     removed = {
         index
@@ -401,7 +442,7 @@ def rule_text(text: str) -> tuple[str, list[int]]:
 
 # Find the clause surrounding a regex match and check for a protective action there. Clause
 # breaks stop a warning elsewhere in the message from suppressing every suspicious request.
-def protective_context(text: str, start: int, end: int) -> bool:
+def _clause_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     left = 0
     right = len(text)
     for separator in CLAUSE_BREAK.finditer(text):
@@ -410,7 +451,29 @@ def protective_context(text: str, start: int, end: int) -> bool:
         elif separator.start() >= end:
             right = separator.start()
             break
+    return left, right
+
+
+def protective_context(text: str, start: int, end: int) -> bool:
+    left, right = _clause_bounds(text, start, end)
     return bool(SAFETY_CONTEXT.search(text[left:right]))
+
+
+# v5: True when a CREDENTIAL or PERSONAL_DATA match only refers to something the reader already
+# holds (see DATA_REQUEST above). Other categories are never discounted here.
+def benign_reference(category: str, text: str, start: int, end: int) -> bool:
+    left, right = _clause_bounds(text, start, end)
+    clause = text[left:right]
+    if category == "CREDENTIAL":
+        if MALAY_PASSWORD_CHANGED.search(clause):
+            return True
+        near = text[max(left, start - 30) : start] + " " + text[end : min(right, end + 25)]
+        return bool(DELIVERED_CODE.search(near)) and not DATA_REQUEST.search(clause)
+    if category == "PERSONAL_DATA":
+        if MASKED_REFERENCE.search(text[end : end + 12]):
+            return True
+        return bool(DOCUMENT_IN_PERSON.search(clause)) and not DATA_REQUEST.search(clause)
+    return False
 
 
 # Return a short original-text context window around a match, flattening whitespace and adding
@@ -426,7 +489,8 @@ def _snippet(text: str, start: int, end: int) -> str:
     return value[:180]
 
 
-# Scan normalized text, suppress protective-clause matches and keep one indicator per category.
+# Scan normalized text, suppress protective-clause matches and benign references (v5) and keep
+# one indicator per category.
 # Add only the named combination bonuses, cap the score at one and return audit details with
 # original-text snippets.
 def assess_rules(text: str, trusted_links: tuple[str, ...] = ()) -> RuleAssessment:
@@ -441,7 +505,9 @@ def assess_rules(text: str, trusted_links: tuple[str, ...] = ()) -> RuleAssessme
     normalized, offsets = rule_text(text)
     for definition in DEFINITIONS:
         for match in definition.pattern.finditer(normalized):
-            if protective_context(normalized, match.start(), match.end()):
+            if protective_context(normalized, match.start(), match.end()) or benign_reference(
+                definition.category, normalized, match.start(), match.end()
+            ):
                 suppressed += 1
                 continue
             indicators.append(

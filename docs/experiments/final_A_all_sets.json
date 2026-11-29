@@ -1,0 +1,72 @@
+{
+  "rules": "message-rules-v4",
+  "fusion": "message-fusion-v5",
+  "english_test": {
+    "SCAM": {
+      "n": 106,
+      "warned_pct": 100.0,
+      "elevated_pct": 90.6
+    },
+    "LEGITIMATE": {
+      "n": 967,
+      "warned_pct": 1.1,
+      "elevated_pct": 0.1
+    },
+    "SPAM": {
+      "n": 87,
+      "warned_pct": 93.1,
+      "elevated_pct": 18.4
+    }
+  },
+  "v2": {
+    "SCAM": {
+      "n": 102,
+      "warned_pct": 94.1,
+      "elevated_pct": 75.5
+    },
+    "LEGITIMATE": {
+      "n": 105,
+      "warned_pct": 26.7,
+      "elevated_pct": 1.9
+    },
+    "SPAM": {
+      "n": 26,
+      "warned_pct": 50.0,
+      "elevated_pct": 11.5
+    }
+  },
+  "v3": {
+    "SCAM": {
+      "n": 102,
+      "warned_pct": 94.1,
+      "elevated_pct": 74.5
+    },
+    "LEGITIMATE": {
+      "n": 110,
+      "warned_pct": 20.9,
+      "elevated_pct": 4.5
+    },
+    "SPAM": {
+      "n": 25,
+      "warned_pct": 68.0,
+      "elevated_pct": 8.0
+    }
+  },
+  "v4": {
+    "SCAM": {
+      "n": 100,
+      "warned_pct": 93.0,
+      "elevated_pct": 76.0
+    },
+    "LEGITIMATE": {
+      "n": 115,
+      "warned_pct": 32.2,
+      "elevated_pct": 5.2
+    },
+    "SPAM": {
+      "n": 25,
+      "warned_pct": 48.0,
+      "elevated_pct": 20.0
+    }
+  }
+}

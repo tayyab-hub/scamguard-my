@@ -1,0 +1,49 @@
+{
+ "legitimate_with_path_levels": {
+  "CAUTION": 441,
+  "LOW": 1557,
+  "ELEVATED": 2
+ },
+ "legitimate_with_path_warned": 0.2215,
+ "same_hosts_bare_levels": {
+  "LOW": 1989,
+  "ELEVATED": 2,
+  "CAUTION": 9
+ },
+ "warned_causes": {
+  "weak_only:SUSPICIOUS_KEYWORDS": 433,
+  "host_model_only": 7,
+  "meaningful:LOOKALIKE_DOMAIN": 2,
+  "weak+host_model": 1
+ },
+ "warned_share_by_path": {
+  "/account/settings": 1.0,
+  "/blog/2025/11/news.html": 0.004,
+  "/cart": 0.004,
+  "/en/about-us": 0.008,
+  "/help/contact": 0.004,
+  "/login": 1.0,
+  "/products/12345": 0.008,
+  "/search?q=weather": 0.008
+ },
+ "phishing_test_levels": {
+  "ELEVATED": 8403,
+  "CAUTION": 7556,
+  "LOW": 612,
+  "HIGH": 395
+ },
+ "phishing_caution_causes": {
+  "weak+host_model": 5492,
+  "host_model_only": 1762,
+  "weak_only:FREE_HOSTING": 149,
+  "weak_only:HIGH_RISK_TLD": 79,
+  "weak_only:HIGH_ENTROPY_TOKENS": 27,
+  "weak_only:SUSPICIOUS_KEYWORDS": 25,
+  "weak_only:EXCESSIVE_PATH_DEPTH": 3,
+  "weak_only:BRAND_LIKE_TOKEN_MISMATCH": 3,
+  "weak_only:EXCESSIVE_URL_LENGTH+HIGH_ENTROPY_TOKENS+REDIRECT_PARAMETER": 2,
+  "weak_only:REDIRECT_PARAMETER": 2,
+  "weak_only:HIGH_ENTROPY_TOKENS+SUSPICIOUS_KEYWORDS": 2,
+  "weak_only:ENCODING_OBFUSCATION+SUSPICIOUS_KEYWORDS": 1
+ }
+}

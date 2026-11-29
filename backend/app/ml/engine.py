@@ -18,7 +18,14 @@ from app.ml.ai_review import (
 )
 from app.ml.classifier import MessageClassifier
 from app.ml.embedded import EMBEDDED_VERSION, ORDER, EmbeddedFinding, assess_embedded, strongest
-from app.ml.fusion import FusionResult, RiskLevel, calibrator, fuse, thresholds
+from app.ml.fusion import (
+    FusionResult,
+    RiskLevel,
+    calibrator,
+    fuse,
+    model_only_band,
+    thresholds,
+)
 from app.ml.rules import RuleAssessment, assess_rules
 
 
@@ -96,6 +103,7 @@ class MessageIntelligenceEngine:
         result = fuse(text, classification, rules, ai)
         result = self._apply_embedded(result, embedded)
         result = self._official_channel(result, rules, embedded)
+        result = model_only_band(result, rules, bool(embedded))
         return self._present(classification, rules, ai, result, embedded)
 
     # A risky link or number inside the message raises the Message category to the same level;
@@ -376,6 +384,10 @@ class MessageIntelligenceEngine:
             "SERVICE_NOTICE": (
                 "The text reads like a service notice that points to a channel you already "
                 "have and asks for no link, details or payment; the warning is capped at Caution."
+            ),
+            "MODEL_ONLY_WEAK": (
+                "Only the model's resemblance to scam wording pointed to Caution, with no rule "
+                "indicator, link or phone number to support it, and that resemblance was weak."
             ),
             "LIKELY_SPAM": (
                 "The model considers this unsolicited marketing; spam is not the same as fraud."

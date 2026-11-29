@@ -1,7 +1,9 @@
-# Versioned Message advisory policy (message-fusion-v5). A logistic calibrator learned from
+# Versioned Message advisory policy (message-fusion-v6). A logistic calibrator learned from
 # out-of-fold data combines model class probabilities with the rule score into a calibrated
 # share of similar historical messages that were scams. Fixed probability bands map that score to
 # a category; documented scam-tactic playbooks can only raise it. Confidence stays separate.
+# v6 (docs/experiments/MESSAGE_EXPERIMENTS_2026-11-29.md): calibrator refitted with rules v5, and
+# a Caution that rests on the model alone needs a slightly higher score (model_only_band).
 
 from __future__ import annotations
 
@@ -9,7 +11,7 @@ import hashlib
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
@@ -18,10 +20,10 @@ from app.ml.ai_review import AIReview, AIStatus
 from app.ml.classifier import Classification
 from app.ml.rules import SAFETY_CONTEXT, TACTIC_CATEGORIES, RuleAssessment
 
-FUSION_VERSION = "message-fusion-v5"
-CALIBRATOR_PATH = Path(__file__).resolve().parent / "artifacts" / "message_fusion_v5.json"
+FUSION_VERSION = "message-fusion-v6"
+CALIBRATOR_PATH = Path(__file__).resolve().parent / "artifacts" / "message_fusion_v6.json"
 # Pinned like the model artifact: a changed calibrator must be regenerated and re-reviewed.
-EXPECTED_CALIBRATOR_SHA256 = "a7f2fd7267d1e4a27f645786a3ff667193271720b81da3e818d2b3adfcd7814f"
+EXPECTED_CALIBRATOR_SHA256 = "44244297dacd334d5d0ae9e56be86a8753a9f550b4bf09c9e2889d8a4fbeb681"
 MIN_RULE_CONTEXT = 0.25
 MIN_MODEL_CONFIDENCE = 0.55
 STRONG_RULE_SCORE = 0.72
@@ -31,7 +33,7 @@ AI_MAX_CONTRIBUTION = 0.18
 CONFIDENCE_MODEL_WEIGHT = 0.7
 CONFIDENCE_EVIDENCE_WEIGHT = 0.3
 EPSILON = 1e-3  # extreme model outputs must not let one logit swamp the others
-# Class shares of the 6,614 v5 calibration rows (938 SCAM, 609 SPAM: 4,637 English, 1,377
+# Class shares of the 6,614 v5/v6 calibration rows (938 SCAM, 609 SPAM: 4,637 English, 1,377
 # Malay/Manglish translations and 600 written notices), used when no vocabulary matches.
 NO_FEATURE_PRIOR = {"LEGITIMATE": 0.7661, "SCAM": 0.1418, "SPAM": 0.0921}
 
@@ -147,6 +149,31 @@ def calibrated_scam_score(classification: Classification, rules: RuleAssessment)
 
 def thresholds() -> dict[str, float]:
     return calibrator()["thresholds"]
+
+
+# v6: a Caution that rests on the model alone (no rule indicator with weight, no link or phone
+# number in the message) needs a calibrated score of at least the artifact's model_only_caution
+# instead of the 0.05 band edge. That edge was the largest value costing at most half a point of
+# warned scams on out-of-fold development data; below it such messages were mostly ordinary chat
+# and notices. Tactic floors, embedded checks and rule evidence are unaffected.
+def model_only_band(result: FusionResult, rules: RuleAssessment, has_contact: bool) -> FusionResult:
+    edge = calibrator().get("model_only_caution")
+    if (
+        edge is None
+        or result.reason != "CALIBRATED_SIGNALS"
+        or result.risk_level != RiskLevel.CAUTION
+        or rules.score > 0
+        or has_contact
+        or result.risk_score is None
+        or result.risk_score >= edge
+    ):
+        return result
+    return replace(
+        result,
+        risk_level=RiskLevel.LOW,
+        risk_score=round(thresholds()["CAUTION"] - 0.0001, 4),
+        reason="MODEL_ONLY_WEAK",
+    )
 
 
 def _category(score: float) -> RiskLevel:

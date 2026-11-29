@@ -1,0 +1,522 @@
+{
+  "dev_english": {
+    "genuine": 3867,
+    "genuine_warned": 78,
+    "genuine_elevated_plus": 8,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 47,
+      "SOCIAL_ENGINEERING_CUE": 17,
+      "LIKELY_SPAM": 5,
+      "CALIBRATED: rule score lifted model": 3,
+      "TACTIC_PLAYBOOK": 3,
+      "PROTECTIVE_NOTICE": 2,
+      "UNCORROBORATED_MODEL": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 4,
+      "TACTIC_PLAYBOOK": 3,
+      "UNCORROBORATED_MODEL": 1
+    },
+    "warned_rule_categories": {
+      "FINANCIAL": 14,
+      "DISCREET_REQUEST": 10,
+      "PERSONAL_DATA": 6,
+      "IDENTITY_CHANGE": 4,
+      "IMPERSONATION": 4,
+      "REDIRECTION": 2,
+      "UNSOLICITED_CONTACT": 2,
+      "CREDENTIAL": 2,
+      "ADVANCE_FEE": 1,
+      "PRIZE": 1,
+      "SUSPICIOUS_ACTION": 1,
+      "URGENCY": 1
+    },
+    "warned_with_no_rule_category": 41,
+    "warned_model_only_ge_caution": 51,
+    "warned_by_language": {
+      "en": 78
+    },
+    "genuine_by_language": {
+      "en": 3867
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 17,
+      "no_spam_lift": 5,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 422,
+    "scams_missed": 12,
+    "missed_detail": {
+      "no_rule_category": 11,
+      "no_link_no_phone": 11,
+      "median_matched_features": 14,
+      "categories": {
+        "FINANCIAL": 1
+      },
+      "by_language": {
+        "en": 12
+      }
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 24,
+      "LIKELY_SPAM": 4,
+      "SERVICE_NOTICE": 3,
+      "CALIBRATED: rule score lifted model": 1
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 4,
+      "no_embedded_raise": 0
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 2
+    }
+  },
+  "dev_translation": {
+    "genuine": 800,
+    "genuine_warned": 33,
+    "genuine_elevated_plus": 5,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 27,
+      "LIKELY_SPAM": 3,
+      "SOCIAL_ENGINEERING_CUE": 1,
+      "CALIBRATED: rule score lifted model": 1,
+      "UNCORROBORATED_MODEL": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 4,
+      "UNCORROBORATED_MODEL": 1
+    },
+    "warned_rule_categories": {
+      "IDENTITY_CHANGE": 2,
+      "PERSONAL_DATA": 1,
+      "FINANCIAL": 1,
+      "URGENCY": 1
+    },
+    "warned_with_no_rule_category": 29,
+    "warned_model_only_ge_caution": 28,
+    "warned_by_language": {
+      "ms": 22,
+      "mixed": 11
+    },
+    "genuine_by_language": {
+      "ms": 342,
+      "mixed": 458
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 1,
+      "no_spam_lift": 3,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 316,
+    "scams_missed": 5,
+    "missed_detail": {
+      "no_rule_category": 5,
+      "no_link_no_phone": 5,
+      "median_matched_features": 16,
+      "categories": {},
+      "by_language": {
+        "ms": 4,
+        "mixed": 1
+      }
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 16,
+      "LIKELY_SPAM": 4,
+      "CALIBRATED: rule score lifted model": 1
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 4,
+      "no_embedded_raise": 0
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    }
+  },
+  "dev_notice": {
+    "genuine": 400,
+    "genuine_warned": 77,
+    "genuine_elevated_plus": 18,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 59,
+      "CALIBRATED: rule score lifted model": 7,
+      "TACTIC_PLAYBOOK": 4,
+      "SERVICE_NOTICE": 3,
+      "PROTECTIVE_NOTICE": 2,
+      "SOCIAL_ENGINEERING_CUE": 1,
+      "EMBEDDED_LINK": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 13,
+      "TACTIC_PLAYBOOK": 4,
+      "EMBEDDED_LINK": 1
+    },
+    "warned_rule_categories": {
+      "IMPERSONATION": 43,
+      "FINANCIAL": 15,
+      "CREDENTIAL": 8,
+      "DELIVERY_ACCOUNT": 6,
+      "PERSONAL_DATA": 2,
+      "SUSPICIOUS_ACTION": 2,
+      "MONEY_REQUEST": 1,
+      "URGENCY": 1,
+      "UNSOLICITED_OFFER": 1,
+      "THREAT": 1,
+      "PRIZE": 1
+    },
+    "warned_with_no_rule_category": 25,
+    "warned_model_only_ge_caution": 67,
+    "warned_by_language": {
+      "en": 34,
+      "ms": 23,
+      "mixed": 20
+    },
+    "genuine_by_language": {
+      "en": 180,
+      "ms": 144,
+      "mixed": 76
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 1,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 1
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 1
+    },
+    "scams": 200,
+    "scams_missed": 0,
+    "missed_detail": {
+      "no_rule_category": 0,
+      "no_link_no_phone": 0,
+      "median_matched_features": null,
+      "categories": {},
+      "by_language": {}
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 5,
+      "PROTECTIVE_NOTICE": 1,
+      "CALIBRATED: rule score lifted model": 1
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 3
+    }
+  },
+  "test": {
+    "genuine": 967,
+    "genuine_warned": 8,
+    "genuine_elevated_plus": 1,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 6,
+      "LIKELY_SPAM": 2
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 1
+    },
+    "warned_rule_categories": {
+      "FINANCIAL": 1
+    },
+    "warned_with_no_rule_category": 7,
+    "warned_model_only_ge_caution": 6,
+    "warned_by_language": {
+      "en": 8
+    },
+    "genuine_by_language": {
+      "en": 967
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 2,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 106,
+    "scams_missed": 0,
+    "missed_detail": {
+      "no_rule_category": 0,
+      "no_link_no_phone": 0,
+      "median_matched_features": null,
+      "categories": {},
+      "by_language": {}
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 7,
+      "SERVICE_NOTICE": 2,
+      "LIKELY_SPAM": 1
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 1,
+      "no_embedded_raise": 0
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    }
+  },
+  "v2": {
+    "genuine": 105,
+    "genuine_warned": 29,
+    "genuine_elevated_plus": 2,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 17,
+      "CALIBRATED: rule score lifted model": 4,
+      "SOCIAL_ENGINEERING_CUE": 4,
+      "SERVICE_NOTICE": 3,
+      "PROTECTIVE_NOTICE": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 2
+    },
+    "warned_rule_categories": {
+      "IMPERSONATION": 10,
+      "IDENTITY_CHANGE": 4,
+      "FINANCIAL": 4,
+      "DELIVERY_ACCOUNT": 3,
+      "SUSPICIOUS_ACTION": 2,
+      "REDIRECTION": 1,
+      "PRIZE": 1
+    },
+    "warned_with_no_rule_category": 11,
+    "warned_model_only_ge_caution": 21,
+    "warned_by_language": {
+      "en": 16,
+      "mixed": 6,
+      "ms": 7
+    },
+    "genuine_by_language": {
+      "en": 57,
+      "mixed": 18,
+      "ms": 30
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 4,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 102,
+    "scams_missed": 6,
+    "missed_detail": {
+      "no_rule_category": 2,
+      "no_link_no_phone": 5,
+      "median_matched_features": 22,
+      "categories": {
+        "IMPERSONATION": 4,
+        "FINANCIAL": 1
+      },
+      "by_language": {
+        "mixed": 2,
+        "en": 4
+      }
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 11,
+      "SOCIAL_ENGINEERING_CUE": 4,
+      "CALIBRATED: rule score lifted model": 2,
+      "SERVICE_NOTICE": 1
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 4,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 1
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 6
+    }
+  },
+  "v3": {
+    "genuine": 110,
+    "genuine_warned": 21,
+    "genuine_elevated_plus": 5,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 13,
+      "SOCIAL_ENGINEERING_CUE": 3,
+      "CALIBRATED: rule score lifted model": 2,
+      "UNCORROBORATED_MODEL": 1,
+      "SERVICE_NOTICE": 1,
+      "TACTIC_PLAYBOOK": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 3,
+      "UNCORROBORATED_MODEL": 1,
+      "TACTIC_PLAYBOOK": 1
+    },
+    "warned_rule_categories": {
+      "IMPERSONATION": 7,
+      "FINANCIAL": 6,
+      "IDENTITY_CHANGE": 2,
+      "UNSOLICITED_CONTACT": 2,
+      "PRIZE": 1,
+      "DELIVERY_ACCOUNT": 1,
+      "URGENCY": 1,
+      "ADVANCE_FEE": 1,
+      "SUSPICIOUS_ACTION": 1
+    },
+    "warned_with_no_rule_category": 4,
+    "warned_model_only_ge_caution": 16,
+    "warned_by_language": {
+      "en": 13,
+      "mixed": 4,
+      "ms": 4
+    },
+    "genuine_by_language": {
+      "en": 53,
+      "ms": 33,
+      "mixed": 24
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 3,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 102,
+    "scams_missed": 5,
+    "missed_detail": {
+      "no_rule_category": 2,
+      "no_link_no_phone": 3,
+      "median_matched_features": 17,
+      "categories": {
+        "REDIRECTION": 2,
+        "FINANCIAL": 1
+      },
+      "by_language": {
+        "en": 3,
+        "mixed": 1,
+        "ms": 1
+      }
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 15,
+      "SOCIAL_ENGINEERING_CUE": 6
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 6,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 1
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 7
+    }
+  },
+  "v4": {
+    "genuine": 115,
+    "genuine_warned": 30,
+    "genuine_elevated_plus": 5,
+    "warned_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 19,
+      "SOCIAL_ENGINEERING_CUE": 4,
+      "CALIBRATED: rule score lifted model": 3,
+      "SERVICE_NOTICE": 3,
+      "OFFICIAL_CHANNEL_NOTICE": 1
+    },
+    "elevated_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 5
+    },
+    "warned_rule_categories": {
+      "FINANCIAL": 7,
+      "IMPERSONATION": 7,
+      "SUSPICIOUS_ACTION": 3,
+      "IDENTITY_CHANGE": 3,
+      "PERSONAL_DATA": 2,
+      "REDIRECTION": 1,
+      "UNSOLICITED_CONTACT": 1,
+      "PRIZE": 1,
+      "CREDENTIAL": 1
+    },
+    "warned_with_no_rule_category": 9,
+    "warned_model_only_ge_caution": 23,
+    "warned_by_language": {
+      "en": 20,
+      "ms": 8,
+      "mixed": 2
+    },
+    "genuine_by_language": {
+      "en": 57,
+      "ms": 34,
+      "mixed": 24
+    },
+    "would_drop_below_caution_if": {
+      "no_cue_floor": 4,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "would_drop_below_elevated_if": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 0
+    },
+    "scams": 100,
+    "scams_missed": 7,
+    "missed_detail": {
+      "no_rule_category": 3,
+      "no_link_no_phone": 7,
+      "median_matched_features": 25,
+      "categories": {
+        "FINANCIAL": 4,
+        "IMPERSONATION": 3
+      },
+      "by_language": {
+        "en": 5,
+        "mixed": 2
+      }
+    },
+    "scam_caution_only_by_mechanism": {
+      "CALIBRATED: model alone >= Caution": 9,
+      "SOCIAL_ENGINEERING_CUE": 5,
+      "CALIBRATED: rule score lifted model": 2
+    },
+    "scams_relying_on": {
+      "no_cue_floor": 5,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 4
+    },
+    "scams_elevated_relying_on": {
+      "no_cue_floor": 0,
+      "no_spam_lift": 0,
+      "no_embedded_raise": 8
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "fusion_version": "message-fusion-v6",
+  "created_by": "backend/experiments/calibrate_fusion_v6.py",
+  "random_seed": 20261106,
+  "model_artifact_sha256": "ccbf13ff3fcabf2aab84f724254b999a72d108f12873eabd87b2fb91a2c3c8ca",
+  "rules_version": "message-rules-v5",
+  "target": "SCAM",
+  "features": [
+    "logit_scam",
+    "logit_spam",
+    "rule_score"
+  ],
+  "coefficients": [
+    1.64932851,
+    0.55382488,
+    3.15605677
+  ],
+  "intercept": 0.51122754,
+  "thresholds": {
+    "HIGH": 0.7,
+    "ELEVATED": 0.35,
+    "CAUTION": 0.05
+  },
+  "model_only_caution": 0.07,
+  "band_meaning": "Calibrated share of similar development messages (English SMS, their Malay/Manglish translations and written institutional notices) that were scams: HIGH >= 0.70, ELEVATED >= 0.35, CAUTION >= 0.05. A Caution resting on the model alone (no weighted rule indicator, no link or phone number) needs >= 0.07.",
+  "calibration_rows": 6614
+}
