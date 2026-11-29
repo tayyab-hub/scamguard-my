@@ -1,5 +1,14 @@
 # Task 6 — Phone Intelligence
 
+> **Current behaviour (29 November 2026).** Versions: `phone-intelligence-v1`, `phone-parser-v1`,
+> `phone-rules-v2`. Caution is given for valid premium-rate and shared-cost numbers, for VoIP,
+> personal, pager and universal-access number types and for satellite/international network codes
+> (+870, +881, +882, +883, +979), with a note that genuine services use them too. Every other
+> parseable number, including ordinary mobiles and landlines, is Insufficient evidence. No numeric
+> score or probability is produced, because numbering metadata cannot show intent and there is no
+> labelled data of scam numbers to calibrate against. Older sections below (phone-rules-v1) are
+> kept as history.
+
 Status: manually accepted and merged to `main` on 2026-09-10; production redeployment is owner-controlled.
 
 ## Objective and academic position

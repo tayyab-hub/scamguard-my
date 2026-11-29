@@ -1,5 +1,18 @@
 # Task 3 message intelligence
 
+> **Current behaviour (29 November 2026, branch `feat/final-hardening`).** Versions:
+> `message-tfidf-logreg-v3`, `message-rules-v4`, `message-fusion-v5`, `message-embedded-v1`.
+> The calibrated value (logistic calibration of logit P(SCAM), logit P(SPAM) and the rule score;
+> test ECE 0.0096) is only the starting point: tactic floors, the no-rule-evidence cap below
+> High, protective/service/official-notice caps, embedded link/phone raises and abstention can
+> change it, so the stored `risk_score` is an advisory score, not always an exact probability
+> (`components.fusion.reason` names the rule that applied). Confidence is separate
+> (0.7 × model confidence + 0.3 × evidence strength, lowered on model/rule disagreement) and is
+> shown as limited / moderate / strong. The optional external reviewer (OpenAI or Gemini) is off
+> by default and, even when an operator configures it, runs only for a message whose sender ticked
+> the per-message consent box (`external_review: true`); otherwise its status is `NOT_REQUESTED`.
+> QR-routed text never uses it. Older sections below are kept as history.
+
 Synchronous `MESSAGE` assessment uses the existing persisted analysis endpoint. All four modes
 are now implemented; the older Task 3 delivery boundary no longer describes current capabilities.
 The 2026-10-08 local review introduces `message-rules-v2` and `message-fusion-v2` without changing

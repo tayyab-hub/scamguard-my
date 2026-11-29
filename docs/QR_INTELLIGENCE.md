@@ -1,5 +1,15 @@
 # Task 7 QR Intelligence
 
+> **Current behaviour (29 November 2026).** Versions: `qr-intelligence-v1`,
+> `qr-payload-classifier-v3`, `qr-risk-fusion-v3`. Uploads are opened only by Pillow's PNG, JPEG
+> and WebP parsers (Pillow 13.0.0). Routing: http(s) → URL engine; `tel:` or `+number` → Phone
+> engine; `sms:`/`SMSTO:` → Message engine when the body has at least 20 characters or three words,
+> otherwise the number goes to the Phone engine; EMV payment codes → structural/CRC check (valid
+> structure gives Insufficient evidence, broken structure gives Caution, brand or authority payee
+> floors apply); other plain text of at least 20 characters or three words → Message engine;
+> shorter text, `mailto:`, `WIFI:` and `geo:` are shown but not scored. QR-routed text never uses
+> the optional external reviewer. Older sections below are kept as history.
+
 Tasks 7–9 including local camera are part of the recorded September release. The October local
 review adds a payment-integrity floor, validates embedded URL destinations before routing, and
 redacts malformed URL-shaped authority credentials. Invalid integrity/destination cannot inherit

@@ -1,5 +1,15 @@
 # URL Intelligence — Task 4
 
+> **Current behaviour (29 November 2026).** Versions: `url_parser_v1`, `url_features_v1`,
+> `url_ml_v1`, `url_rules_v4`, `url_fusion_v4`. The Random Forest scores only `scheme://host/`
+> (`input: host_only`), because the training data taught it that any path looks like phishing;
+> paths and queries are judged by the structural rules. The model reported macro F1 0.985 on full
+> URLs, which is a property of the model, not of the deployed engine. `risk_score` is always null;
+> the 0/33/67/100 number on the page is an ordinal category index, not a probability. In production
+> the OpenPhish community feed is downloaded as one text file (at most every 12 hours) and
+> submitted URLs are only compared with it as text; no submitted URL is fetched or sent anywhere.
+> Older sections below are kept as history (the "no reputation adapter" statements predate the feed).
+
 **2026-10-08 local update:** v2 rules test mixed Greek/Cyrillic and Latin script within
 individual labels, not across a label and its suffix. CONTEXT-only IDN/fragment metadata remains
 visible but does not alone cause Caution. Structured assessment basis explains the real policy,
