@@ -91,3 +91,26 @@ format-indicator + valid-CRC payload. Complete mandatory-field validation is abs
 as a disclosed limitation of the generic subset parser, not counted as a successful standards test.
 CRC only establishes byte consistency; it does not establish a real merchant, a valid recipient,
 a safe payment or absence of fraud. No bank app or real payment is part of these fixtures.
+
+## Re-run on the final code (29 November 2026)
+
+Raw evidence: [final_evaluation_2026-11-29.json](evidence/final_evaluation_2026-11-29.json)
+(branch `feat/final-hardening`, Windows 11, Python 3.12, network blocked). The 12 September
+results above are kept unchanged as historical evidence.
+
+Against the September expectations, 39 of 42 cases matched. The three differences were traced to
+commit `b067c9b` (6 November 2026) and are deliberate behaviour changes, not regressions:
+
+| Case | Input | 12 Sep expectation | Final behaviour | Code | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| URL brand_structure | `https://paypal.com.secure-login.example.net/verify` | rule `SUSPICIOUS_SUBDOMAIN_BRANDING` | rule `OFFICIAL_DOMAIN_IN_SUBDOMAIN` (+ `SUSPICIOUS_KEYWORDS`), risk still ELEVATED | `url_intelligence/brands.py`, `rules.py` (url_rules_v3) | Intentional: generic rule replaced by a brand-aware one; same risk |
+| Phone voip | `+44 56 1234 5678` | INSUFFICIENT_EVIDENCE | CAUTION | `phone_intelligence/engine.py` `CONCEALING_TYPES` (phone-rules-v2) | Intentional: number types that can hide the caller get Caution with a note that genuine services use them too |
+| QR sms | `SMSTO:+442079460958:Hello` | no route | routed to the Phone engine; risk still INSUFFICIENT_EVIDENCE | `qr_intelligence/engine.py` `classify_payload` (qr-payload-classifier-v3) | Improvement: the number in an sms: code is now checked instead of ignored |
+
+The expectations in `backend/scripts/evaluate_final.py` were updated for these three cases only,
+with the old expectation recorded in `HISTORICAL_EXPECTATIONS`; with them, 42 of 42 cases pass.
+The Message reproduction now checks the deployed v3 model (the runtime classifier is pinned to the
+v3 artifact since 9 November) and matches its recorded untouched-test confusion matrix
+(macro F1 0.904, accuracy 97.16%). Warm local engine time (30 calls, 95th percentile): Message
+0.60 ms, URL 1.79 ms, Phone 0.05 ms, QR decode and assessment 2.96 ms. These exclude the network,
+the database and the hosted cold start.

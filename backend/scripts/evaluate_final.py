@@ -40,6 +40,30 @@ from app.url_intelligence.rules import assess_rules
 from tests.qr_fixtures import emv_payment_payload, multiple_qr_image_bytes, qr_image_bytes
 
 ROOT = Path(__file__).resolve().parents[2]
+# Expectations that changed after the first run on 12 September 2026. Each change was reviewed
+# against the commit that introduced it and is a deliberate behaviour change, not a regression;
+# the September evidence stays in docs/evidence/final_evaluation.json.
+HISTORICAL_EXPECTATIONS = {
+    "url/brand_structure": dict(
+        before="rule category SUSPICIOUS_SUBDOMAIN_BRANDING present",
+        after="rule category OFFICIAL_DOMAIN_IN_SUBDOMAIN present (fused risk ELEVATED in both)",
+        commit="b067c9b",
+        reason="Generic subdomain-branding rule replaced by brand-aware rules (url_rules_v3).",
+    ),
+    "phone/voip": dict(
+        before="INSUFFICIENT_EVIDENCE",
+        after="CAUTION",
+        commit="b067c9b",
+        reason="phone-rules-v2: VoIP, personal, pager, UAN and satellite numbers can hide the "
+        "real caller, so they are Caution with a note that genuine services use them too.",
+    ),
+    "qr/sms": dict(
+        before="SMS payload not routed",
+        after="SMS payload routed to the Phone engine (fused risk INSUFFICIENT_EVIDENCE in both)",
+        commit="b067c9b",
+        reason="qr-payload-classifier-v3 assesses sms: content instead of leaving it unchecked.",
+    ),
+}
 LIMITS = dict(
     max_upload_bytes=5_242_880, max_dimension=4096, max_pixels=16_000_000, max_payload_bytes=5000
 )
@@ -72,12 +96,17 @@ def metrics(matrix, classes):
 # Check frozen source/artifact/split identities and separation, then reproduce Message test
 # predictions through the runtime classifier.
 def message_reproduction():
+    # The runtime classifier is checksum-pinned to the deployed v3 artifact (since 9 Nov 2026),
+    # so the reproduction checks v3 against its recorded untouched-test confusion matrix. The
+    # split manifest and source checks are unchanged.
     original = json.loads((ROOT / "docs/model_evaluation_v1.json").read_text())
+    deployed = json.loads((ROOT / "docs/model_evaluation_v3.json").read_text())
     source = ROOT / "data/raw/mendeley_sms_phishing_v1/source/Dataset_5971.csv"
     assert digest(source) == original["dataset"]["source_sha256"]
-    artifact = ROOT / "backend/app/ml/artifacts/message_tfidf_v1.json"
+    artifact = ROOT / "backend/app/ml/artifacts/message_tfidf_v3.json"
+    assert digest(artifact) == deployed["artifact_sha256"]
     model = MessageClassifier(artifact)
-    classes = original["untouched_test"]["class_order"]
+    classes = deployed["untouched_english_test"]["class_order"]
     with source.open(encoding="utf-8-sig", newline="") as handle:
         source_rows = list(csv.DictReader(handle))
     manifest = ROOT / "data/processed/message_split_manifest_v1.csv"
@@ -100,7 +129,7 @@ def message_reproduction():
             predicted = model.predict(text).label
             matrix[classes.index(row["label"])][classes.index(predicted)] += 1
     assert all(len(partitions) == 1 for partitions in groups.values())
-    assert matrix == original["untouched_test"]["confusion_matrix"]
+    assert matrix == deployed["untouched_english_test"]["confusion_matrix"]
     return dict(
         artifact_sha256=digest(artifact),
         manifest_sha256=digest(manifest),
@@ -143,7 +172,11 @@ def controlled_evaluation():
         (
             "brand_structure",
             "https://paypal.com.secure-login.example.net/verify",
-            "SUSPICIOUS_SUBDOMAIN_BRANDING",
+            # 12 Sep 2026 expectation: SUSPICIOUS_SUBDOMAIN_BRANDING. url_rules_v3 (b067c9b,
+            # 6 Nov 2026) replaced that generic category with the more specific
+            # OFFICIAL_DOMAIN_IN_SUBDOMAIN for a known brand's official domain; risk stays
+            # ELEVATED. See HISTORICAL_EXPECTATIONS.
+            "OFFICIAL_DOMAIN_IN_SUBDOMAIN",
         ),
     ]
     urls = []
@@ -196,7 +229,9 @@ def controlled_evaluation():
             True,
             "INSUFFICIENT_EVIDENCE",
         ),
-        ("voip", "+44 56 1234 5678", "+445612345678", "GB", "VOIP", True, "INSUFFICIENT_EVIDENCE"),
+        # 12 Sep 2026 expectation: INSUFFICIENT_EVIDENCE. phone-rules-v2 (b067c9b, 6 Nov 2026)
+        # gives Caution for number types that can hide the real caller. See HISTORICAL_EXPECTATIONS.
+        ("voip", "+44 56 1234 5678", "+445612345678", "GB", "VOIP", True, "CAUTION"),
         ("premium", "+49 900 1 234567", "+499001234567", "DE", "PREMIUM_RATE", True, "CAUTION"),
         ("shared_cost", "+33 884 01 23 45", "+33884012345", "FR", "SHARED_COST", True, "CAUTION"),
         ("invalid", "+44 1234567", "+441234567", None, "UNKNOWN", False, "INSUFFICIENT_EVIDENCE"),
@@ -234,7 +269,9 @@ def controlled_evaluation():
         ("unknown", "custom:inert-demo", "OTHER", None),
         ("unsafe_scheme", "javascript:alert(1)", "OTHER", None),
         ("wifi", "WIFI:T:nopass;S:SCAMGUARD-DEMO;;", "WIFI", None),
-        ("sms", "SMSTO:+442079460958:Hello", "SMS", None),
+        # 12 Sep 2026 expectation: no route. qr-payload-classifier-v3 (b067c9b, 6 Nov 2026)
+        # sends a short sms: body's number to the Phone engine. See HISTORICAL_EXPECTATIONS.
+        ("sms", "SMSTO:+442079460958:Hello", "SMS", "PHONE"),
         ("email", "mailto:demo@example.com", "EMAIL", None),
         ("payment_url", emv_payment_payload(embedded_url="https://example.com/"), "PAYMENT", "URL"),
     ]
@@ -369,11 +406,13 @@ def main():
         platform=platform.system(),
         message=message,
         controlled=controlled,
+        historical_expectations=HISTORICAL_EXPECTATIONS,
         boundaries=(
             "Local frozen models and authored synthetic fixtures; no user records, no network."
         ),
     )
-    destination = ROOT / "docs/evidence/final_evaluation.json"
+    # Each run writes a dated file so the 12 September evidence is never overwritten.
+    destination = ROOT / f"docs/evidence/final_evaluation_{datetime.now(UTC):%Y-%m-%d}.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

@@ -42,7 +42,7 @@
   },
   "message_observed_risks": {
     "benign": "LOW",
-    "scam_like": "ELEVATED",
+    "scam_like": "HIGH",
     "insufficient": "INSUFFICIENT_EVIDENCE"
   }
 }
