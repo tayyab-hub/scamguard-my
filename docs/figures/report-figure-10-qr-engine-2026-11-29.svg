@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1300" viewBox="0 0 2400 1300" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#282b25"/></marker></defs>
+<rect width="2400" height="1300" fill="#ffffff"/>
+<g stroke="#9a978c" stroke-width="3">
+<rect x="40" y="170" width="300" height="200" rx="10" fill="#eeece5"/>
+<rect x="40" y="640" width="300" height="200" rx="10" fill="#eeece5"/>
+<rect x="430" y="140" width="400" height="260" rx="10" fill="#fffefa"/>
+<rect x="430" y="610" width="400" height="260" rx="10" fill="#fffefa"/>
+</g>
+<g fill="#282b25" text-anchor="middle">
+<text x="190" y="245" font-size="34" font-weight="600">Upload an image</text>
+<text x="190" y="295" font-size="27">PNG, JPEG or WebP,</text><text x="190" y="332" font-size="27">up to 5 MB</text>
+<text x="190" y="715" font-size="30" font-weight="600">Scan with the camera</text>
+<text x="190" y="765" font-size="25">starts only when the user</text><text x="190" y="802" font-size="25">presses the button</text>
+<text x="630" y="200" font-size="34" font-weight="600" fill="#a3462a">On the server</text>
+<text x="630" y="255" font-size="27">only the PNG, JPEG and WebP</text><text x="630" y="292" font-size="27">readers open the image; it is</text><text x="630" y="329" font-size="27">decoded in memory (zxing-cpp)</text><text x="630" y="366" font-size="27">and then discarded</text>
+<text x="630" y="670" font-size="34" font-weight="600" fill="#a3462a">On the device</text>
+<text x="630" y="725" font-size="27">the frame is decoded in the</text><text x="630" y="762" font-size="27">browser (BarcodeDetector or</text><text x="630" y="799" font-size="27">zxing-wasm); no frame is sent,</text><text x="630" y="836" font-size="27">only the decoded text</text>
+</g>
+<g stroke="#282b25" stroke-width="4" fill="none" marker-end="url(#a)">
+<path d="M340,270 L425,270"/><path d="M340,740 L425,740"/>
+<path d="M830,270 L1040,470"/><path d="M830,740 L1040,560"/>
+<path d="M1300,515 L1505,140"/><path d="M1300,515 L1505,345"/><path d="M1300,515 L1505,550"/><path d="M1300,515 L1505,755"/><path d="M1300,515 L1505,960"/>
+</g>
+<polygon points="1170,385 1300,515 1170,645 1040,515" fill="#f6ecd6" stroke="#c49a3c" stroke-width="4"/>
+<g fill="#282b25" text-anchor="middle" font-size="30" font-weight="600"><text x="1170" y="500">Type of</text><text x="1170" y="537">decoded text?</text></g>
+<g stroke="#c98a76" stroke-width="3" fill="#f3e6de">
+<rect x="1510" y="70" width="850" height="140" rx="10"/><rect x="1510" y="275" width="850" height="140" rx="10"/><rect x="1510" y="480" width="850" height="140" rx="10"/><rect x="1510" y="685" width="850" height="140" rx="10"/><rect x="1510" y="890" width="850" height="140" rx="10" fill="#eeece5" stroke="#9a978c"/>
+</g>
+<g fill="#282b25" text-anchor="middle">
+<text x="1935" y="128" font-size="32" font-weight="600">Web link (http or https)</text><text x="1935" y="175" font-size="27">sent to the URL engine</text>
+<text x="1935" y="333" font-size="32" font-weight="600">Phone number (tel:, +number, short sms: code)</text><text x="1935" y="380" font-size="27">sent to the Phone engine</text>
+<text x="1935" y="538" font-size="32" font-weight="600">Payment QR (EMV)</text><text x="1935" y="585" font-size="27">structure and CRC checksum check</text>
+<text x="1935" y="743" font-size="32" font-weight="600">Text of 20+ characters or 3+ words</text><text x="1935" y="790" font-size="27">(including an sms: body) sent to the local Message engine</text>
+<text x="1935" y="948" font-size="32" font-weight="600">Other content</text><text x="1935" y="995" font-size="27">short text, e-mail, Wi-Fi or location: shown as text only</text>
+</g>
+<rect x="430" y="1120" width="1930" height="90" rx="12" fill="#e3eee6" stroke="#8fb39a" stroke-width="3"/>
+<text x="1395" y="1177" font-size="32" font-weight="600" fill="#282b25" text-anchor="middle">The decoded content is shown as plain text. SCAMGUARD never opens it, and QR content is never sent to an external AI service.</text>
+</svg>
