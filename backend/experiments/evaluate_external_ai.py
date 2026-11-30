@@ -57,7 +57,7 @@ class CachedProvider:
     provider_name = "gemini"
 
     def __init__(self, inner):
-        self.inner, self.model_name, self.calls = inner, inner.model_name, 0
+        self.inner, self.model_name, self.calls, self.retries = inner, inner.model_name, 0, 0
 
     def review(self, redacted_message):
         CACHE.mkdir(exist_ok=True)
@@ -70,15 +70,23 @@ class CachedProvider:
             from app.ml.ai_review import ContextualReviewOutput
 
             return ContextualReviewOutput.model_validate(data)
-        self.calls += 1
-        time.sleep(6.5)  # stay under free-tier request-per-minute limits
-        try:
-            output = self.inner.review(redacted_message)
-        except Exception as exc:  # cache failures too, so reruns are reproducible
-            path.write_text(json.dumps({"error": type(exc).__name__}), encoding="utf-8")
-            raise
-        path.write_text(output.model_dump_json(), encoding="utf-8")
-        return output
+        # Fair client settings for the free tier (fixed before the sealed v6 run): 8 s between
+        # calls, and up to two retries after a timeout or a rate-limit answer, with longer waits.
+        # A failure is cached only after all attempts, so reruns stay reproducible.
+        last_error = None
+        for attempt, wait in enumerate((8, 20, 40)):
+            time.sleep(wait)
+            self.calls += 1
+            try:
+                output = self.inner.review(redacted_message)
+            except Exception as exc:
+                last_error = exc
+                self.retries += attempt < 2
+                continue
+            path.write_text(output.model_dump_json(), encoding="utf-8")
+            return output
+        path.write_text(json.dumps({"error": type(last_error).__name__}), encoding="utf-8")
+        raise last_error
 
 
 def band(score):
@@ -96,6 +104,7 @@ def band(score):
 def main():
     src, label, out = sys.argv[1], sys.argv[2], sys.argv[3]
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
+    offset = int(sys.argv[sys.argv.index("--offset") + 1]) if "--offset" in sys.argv else 0
     key, model = load_key()
     settings = Settings(
         _env_file=None, app_env="test", ai_review_enabled=False, phishing_feed_enabled=False
@@ -103,15 +112,17 @@ def main():
     url, phone = build_url_engine(settings), PhoneIntelligenceEngine()
     local = build_message_engine(settings)
     local.attach_engines(url, phone)
-    provider = CachedProvider(GeminiReviewProvider(key, model, 30))
+    provider = CachedProvider(GeminiReviewProvider(key, model, 60))
     hybrid = build_message_engine(settings)
     hybrid.attach_engines(url, phone)
     hybrid.provider = provider
 
-    rows = list(csv.DictReader(open(src, encoding="utf-8", newline="")))[:limit]
+    rows = list(csv.DictReader(open(src, encoding="utf-8", newline="")))
+    rows = rows[offset : offset + limit] if limit else rows[offset:]
     tally = defaultdict(lambda: defaultdict(lambda: {"n": 0, "warned": 0, "elevated": 0}))
     status_counts = defaultdict(int)
     latency = []
+    details = []
     for row in rows:
         text, gold = row["text"], row["label"]
         lang = "en" if row["language"] == "en" else "ms_mixed"
@@ -147,6 +158,9 @@ def main():
             "C_gemini_only": c_level,
             "D_hybrid_bi": d_level,
         }
+        details.append({"row": offset + len(details), "label": gold, "lang": lang,
+                        "review": str(review.status).split(".")[-1],
+                        "risk_signal": review.risk_signal, **levels})
         for cand, level in levels.items():
             for group in (gold, f"{gold}|{lang}"):
                 t = tally[cand][group]
@@ -158,6 +172,7 @@ def main():
         "rows": len(rows),
         "model": model,
         "new_ai_calls": provider.calls,
+        "retries": provider.retries,
         "review_status": dict(status_counts),
         "median_extra_seconds_per_message": sorted(latency)[len(latency) // 2] if latency else None,
         "candidates": {
@@ -171,6 +186,7 @@ def main():
             }
             for c, groups in tally.items()
         },
+        "rows_detail": details,
     }
     Path(out).write_text(json.dumps(result, indent=2), encoding="utf-8")
     for c, groups in result["candidates"].items():

@@ -348,7 +348,8 @@ leak does not give working sessions. Every change (POST, PUT, DELETE) also needs
 header. A request without it was rejected with 403 on the live site. A session ends after 7 days at
 most, and since 30 November 2026 also after 30 minutes without use (idle timeout). The last-use time
 is saved at most once every 5 minutes, so in practice a session ends 30 to 35 minutes after the last
-activity. The website also sends a Content Security Policy that allows scripts, styles and
+activity. I checked it on the live site: after 31 minutes without use, the next request got 401
+"Your session ended after a period of inactivity", and the session could not be used again. The website also sends a Content Security Policy that allows scripts, styles and
 connections only from its own address.
 Quote: `auth.py`; production check, `CSRF_VALIDATION_FAILED`.
 
@@ -469,11 +470,14 @@ lesson: measure the whole request on the live system. My engines needed millisec
 round trips made each analysis take 4.5 seconds until I reduced them.
 
 **Q46. Did you compare your engine with Gemini?**
-I prepared the comparison but did not run it. There is a script
+I prepared it and ran a trial, but I could not run the real test. There is a script
 (`backend/experiments/evaluate_external_ai.py`), a new sealed set of 200 synthetic messages (v6) and
-a decision rule written before opening it. It needs a Gemini API key in a local file that git
-ignores (`backend/.env.gemini`; template `backend/.env.gemini.example`), and no key was set up before
-submission. So I claim nothing about Gemini. The review stays switched off, and all my results come
+a decision rule written before opening it, which needs valid answers for at least 90% of messages.
+On 30 November I ran a trial on 35 messages from v4, which I had already used. The free Gemini tier
+answered only 21 of them: most later requests got HTTP 429 RESOURCE_EXHAUSTED (free quota used up)
+and a few timed out. So I did not open v6, and I claim nothing about Gemini. For the 5 genuine
+messages it did answer, Gemini's own risk value would have given Caution where my engine gave Low,
+but 5 messages prove nothing. A paid tier would be needed for a fair, complete run. The review stays switched off, and all my results come
 from the local engines. With the unpaid API I would only send synthetic messages, because Google may
 let human reviewers read unpaid prompts.
 
