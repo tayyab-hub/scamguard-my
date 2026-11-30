@@ -1,6 +1,8 @@
 # SCAMGUARD viva preparation guide
 
-Written on 29 November 2026 for the final build (commit `a657d0c`, deployed on 29 November 2026).
+Written on 29 November 2026 and updated on 30 November 2026 for the final build (commit `3e00eba`,
+deployed on 30 November 2026). The earlier builds `a657d0c` (29 November) and `986d1db` (security
+headers and idle timeout, 30 November) are mentioned where their numbers differ.
 Every number here comes from a file in this repository or from the verified project notes. The
 source is named next to each number. If a line says **check before the viva**, open the source and
 confirm it yourself before you quote it.
@@ -34,7 +36,7 @@ make a number sound bigger than it is.** Examiners give marks for honesty about 
 > Every result shows a risk level, a separate confidence level, the exact evidence that caused it
 > and what the user should do next. Results are saved in a private history.
 >
-> I tested it with 698 automated tests, with controlled cases, and with challenge sets of new
+> I tested it with 703 automated tests, with controlled cases, and with challenge sets of new
 > messages that were kept sealed until a single final measurement. On the final sealed set of 240
 > messages, 88% of scams got a warning, but about a third of genuine messages also got a warning.
 > An 8-person usability study showed that people often misread the result page, so I changed the
@@ -110,7 +112,7 @@ Quote: error analysis showed 25 of 36 missed scams had a rule hit but the model 
 Low (`docs/ERROR_ANALYSIS_2026-11-09.md`).
 
 **Q3. Why not use one large language model for everything?**
-Privacy, cost, speed and testability. A local model gives the same answer every time, so 698 tests
+Privacy, cost, speed and testability. A local model gives the same answer every time, so 703 tests
 can check it. An LLM call sends the user's message to another company. It also added waiting time:
 one production request took 6.5 s with Gemini on (single request, not a benchmark). The local
 engines take under 3 ms each on my laptop.
@@ -306,7 +308,10 @@ Quote: `docs/experiments/MESSAGE_EXPERIMENTS_2026-11-29.md`, final decision sect
 
 **Q29. The new engine warned 3 fewer genuine messages on v5. Is that significant?**
 Honestly, no, I cannot claim that. It is 3 of 115 genuine messages (37.4% to 34.8%). With a sample
-this small, a change of 3 could happen by chance. It passed my pre-registered rule, which only asks
+this small, a change of 3 could happen by chance: the exact McNemar test on the paired results (3
+genuine messages lost their warning, 0 gained one) gives p = 0.25, and the 95% Wilson interval for
+"34.8% of genuine messages warned" is 26.7% to 43.9%. Not significant does not mean no improvement;
+it means the sample is too small to tell. It passed my pre-registered rule, which only asks
 "not worse, and slightly better", not "statistically significant". On v2 the new engine had one
 more false warning. So I describe it as a small, real-but-modest improvement.
 Quote: v5 README table; experiments doc conclusions.
@@ -340,7 +345,11 @@ Quote: `backend/app/core/auth.py`.
 After login, the browser gets a random 32-byte token in an HttpOnly cookie, so JavaScript cannot
 read it. The database stores only an HMAC-SHA256 digest of the token, not the token, so a database
 leak does not give working sessions. Every change (POST, PUT, DELETE) also needs a CSRF token in a
-header. A request without it was rejected with 403 on the live site. Sessions last a fixed 7 days.
+header. A request without it was rejected with 403 on the live site. A session ends after 7 days at
+most, and since 30 November 2026 also after 30 minutes without use (idle timeout). The last-use time
+is saved at most once every 5 minutes, so in practice a session ends 30 to 35 minutes after the last
+activity. The website also sends a Content Security Policy that allows scripts, styles and
+connections only from its own address.
 Quote: `auth.py`; production check, `CSRF_VALIDATION_FAILED`.
 
 **Q34. How do you stop one user from seeing another user's data, and how do you stop abuse?**
@@ -366,9 +375,10 @@ the OSV check on `requirements.lock` showed 0 advisories.
 Quote: commits `932d684`, `9d087c9`; CI run 46223377924.
 
 **Q37. What security is still missing?**
-There is no Content Security Policy, no idle session timeout (fixed 7 days), and no penetration
-test. Python type hints are not checked by a type checker. So I rate NFR01 security as Partially
-Met, and I do not claim the system is free of vulnerabilities.
+The Content Security Policy and the 30-minute idle timeout were added only at the end (live since
+30 November 2026). There was no penetration test, and Python type hints are not checked by a type
+checker. So I rate NFR01 security as Partially Met, and I do not claim the system is free of
+vulnerabilities.
 Quote: Appendix D, NFR01 and NFR07.
 
 ### H. Database, deployment and performance
@@ -389,14 +399,35 @@ roughly a minute. I handled it in two ways: the frontend retries safe reads whil
 Quote: `docs/PRODUCTION_DEPLOYMENT.md`.
 
 **Q40. How fast is it in production?**
-I measured the engines locally: 95th percentile under 3 ms each (Message 0.22 ms, URL 0.61 ms,
-Phone 0.05 ms, QR 1.03 ms). I did not measure hosted response time properly; I only have single
-requests (6.5 s with Gemini on, 4.5 s just after a redeploy). So NFR08 is honestly "Not Verified".
-Quote: `docs/CONTROLLED_EVALUATION.md`; Appendix D, NFR08.
+The engines take under 3 ms each on my laptop (95th percentile: Message 0.22 ms, URL 0.61 ms, Phone
+0.05 ms, QR 1.03 ms). On the live site I timed 35 analyses before and after one change. On 29
+November the median was about 4.5 s for every type (Message 4.47 s), which missed the target I wrote
+down before measuring (median 3 s or less, 95th percentile 5 s or less). On 30 November, after the
+change, the medians were 2.90 s (Message), 2.93 s (URL), 2.92 s (Phone) and 3.31 s (QR), and the
+slowest Message, URL or Phone request took 3.37 s. So NFR08 is Met for Message, URL and Phone, but
+only just, from one session in one place, and without the cold start (about a minute after a quiet
+period).
+Quote: Section 4.2.6; `report-qa-findings.md`.
 
-**Q41. What do your 698 tests prove?**
-They prove the code behaves as designed: 456 backend tests, 190 frontend tests and 52 browser tests
-all passed in GitHub Actions (run 46223377924). They do not prove the detector is accurate on real
+**Q40b. Why was it slow, and how did you make it faster without weakening security?**
+The engines were not the problem. One analysis made about 26 database round trips one after another,
+and each one took about 160 ms, probably because the Render server and the Neon database are far
+apart (I inferred this from timings; I did not check their regions). A simple status check took
+0.24 s, but the readiness check with about 9 round trips took 1.70 s. I kept every check (session,
+CSRF, rate limit, owner filter, idle timeout) and only removed wasted trips: the session check runs
+in autocommit mode (no BEGIN and ROLLBACK), the rate limit is one atomic
+`INSERT ... ON CONFLICT DO UPDATE ... RETURNING` instead of a lock, a read and a write, a new analysis
+is saved as PROCESSING in its first commit, and the result is read back inside the final
+transaction. I tested it first with an artificial 160 ms delay on my laptop (4.67 s to 2.72 s),
+added a test that 12 parallel requests against a limit of 5 allow exactly 5, and only then deployed.
+I rejected one bigger idea (one connection per request) because SQLAlchemy would then ignore the
+REPEATABLE READ setting that the History page needs.
+Quote: commit `3e00eba`; `backend/app/core/auth.py` (`enforce_rate_limit`); Section 4.2.6.
+
+**Q41. What do your 703 tests prove?**
+They prove the code behaves as designed: 459 backend tests, 190 frontend tests and 54 browser tests
+all passed in GitHub Actions (run 46364180205, final commit `3e00eba`). Earlier runs: 677 on 21
+November, 698 on 29 November and 701 after the security headers. They do not prove the detector is accurate on real
 messages; that is what the challenge sets are for. On 21 November the count was 677; the extra tests
 came from the final fixes. The browser tests ran in Chromium only, with a simulated camera.
 Quote: `report-qa-findings.md`.
@@ -423,16 +454,28 @@ Quote: commit `6eb3203`; `docs/usability/FOLLOW_UP_KIT.md`.
 **Q44. What would you do with more time?**
 First, collect real, consented Malaysian messages, because about 60% of false warnings come from
 the model alone on ordinary chat and notices, and more rules will not fix that. Second, run the
-follow-up usability study and test on real phones and other browsers. Third, add a Content Security
-Policy and an idle session timeout. Fourth, try a small multilingual transformer once I have real
-data, and measure hosted response time properly.
+follow-up usability study and test on real phones and other browsers. Third, put the backend and
+the database in the same region and measure speed from more places and at more times. Fourth, try a
+small multilingual transformer once I have real data, and run the prepared Gemini comparison on the
+sealed set v6.
 Quote: experiments doc, section 9 ("Fixing it needs real, consented Malaysian genuine messages").
 
 **Q45. What did you learn?**
 Three things. First, results on data you have studied are always too good; only a sealed, one-time
 test is honest. Second, a good engine is not enough if people misread the result page. Third,
 configuration matters as much as code: my code default was safe, but one switch in the hosting
-dashboard sent data to an outside company. I now check the live system, not only the code.
+dashboard sent data to an outside company. I now check the live system, not only the code. A fourth
+lesson: measure the whole request on the live system. My engines needed milliseconds, but database
+round trips made each analysis take 4.5 seconds until I reduced them.
+
+**Q46. Did you compare your engine with Gemini?**
+I prepared the comparison but did not run it. There is a script
+(`backend/experiments/evaluate_external_ai.py`), a new sealed set of 200 synthetic messages (v6) and
+a decision rule written before opening it. It needs a Gemini API key in a local file that git
+ignores (`backend/.env.gemini`; template `backend/.env.gemini.example`), and no key was set up before
+submission. So I claim nothing about Gemini. The review stays switched off, and all my results come
+from the local engines. With the unpaid API I would only send synthetic messages, because Google may
+let human reviewers read unpaid prompts.
 
 ---
 
@@ -494,38 +537,59 @@ before data collection, so the result will be fair whether it is good or bad.
 | Challenge v5 (final sealed) | scams warned 88% (both); genuine warned 37.4% to 34.8%; genuine Elevated+ 12.2% (both) | `data/challenge_v5/README.md` |
 | Decision rule | written 2026-11-29T03:55:17Z, before v5 was opened | `data/challenge_v5/DECISION_RULE.md` |
 | English test (engine) | scams warned 100%; genuine warned 1.1% to 0.8% | experiments doc |
-| Tests | 698 = 456 backend + 190 frontend + 52 browser; CI run 46223377924 | `report-qa-findings.md` |
+| Tests | 703 = 459 backend + 190 frontend + 54 browser; CI run 46364180205 (commit `3e00eba`) | `report-qa-findings.md` |
+| Earlier test counts | 698 on 29 November (run 46223377924); 701 after the security headers (run 46227926524) | `report-qa-findings.md` |
 | Earlier test count | 677 on 21 November 2026 (CI run 44885201563) | `report-qa-findings.md` |
 | Controlled cases | 42 of 42 after three justified expectation changes (39 of 42 before) | `docs/CONTROLLED_EVALUATION.md` |
 | Local speed (p95) | Message 0.22 ms, URL 0.61 ms, Phone 0.05 ms, QR 1.03 ms | `docs/CONTROLLED_EVALUATION.md` |
 | Memory | about 97 MiB per process (peak 139 MiB); Render free limit 512 MB | `docs/CONTROLLED_EVALUATION.md` |
 | Rate limits | 30 analyses/min; 5 sign-ups/hour; 10 logins per account per 15 min; 5 reset requests/hour | `backend/app/core/config.py`, `api/auth.py` |
-| Session | random 32-byte token, stored as HMAC-SHA256 digest, fixed 7 days | `backend/app/core/auth.py` |
+| Session | random 32-byte token, stored as HMAC-SHA256 digest, 7 days at most, ends after 30 minutes idle | `backend/app/core/auth.py`, `config.py` |
+| Live speed (median) | before 4.47 / 4.46 / 4.49 / 4.86 s; after 2.90 / 2.93 / 2.92 / 3.31 s (Message / URL / Phone / QR) | Section 4.2.6 |
+| DB round trips | about 26 per analysis before, about 14 after; about 160 ms each (inferred) | `report-qa-findings.md` |
+| Statistics (v5) | McNemar p = 0.25 (3 vs 0); scams warned 88.0% (80.2 to 93.0); genuine warned 34.8% (26.7 to 43.9) | `report-qa-findings.md` |
 | Gemini in production | on 7 to 29 November 2026, now off and consent-gated | `report-qa-findings.md`, commit `a1d5093` |
 | Dependency audit | npm 13 to 0; Python lock 0 advisories after upgrades | commits `932d684`, `9d087c9` |
-| Deployed build | commit `a657d0c`, 29 November 2026 (main CI run 46226293428) | `report-qa-findings.md` |
+| Deployed build | commit `3e00eba`, 30 November 2026 (CI run 46364180205); rollback tag `stable-2026-11-30-986d1db` | `report-qa-findings.md` |
 | Usability | 8 participants; Hi mum 3/8, link 6/8, Ok noted 4/8, link not opened 3/8, Low 4/8, Insufficient 6/8, High not proof 5/8, risk vs confidence 7/8 | `docs/USABILITY_FOLLOW_UP_PLAN.md` |
+
+## Part 5: Live demonstration script
+
+All inputs are synthetic. Each expected result was checked on 30 November 2026 against the final
+engines (commit `3e00eba`): the first message, the paypal link, the premium-rate number and the
+`message.png` QR code on the live website, and all of them with the same engines locally. Confidence
+is shown on the page as limited, moderate or strong.
+
+| Module | Input | Expected result | What to point at |
+| --- | --- | --- | --- |
+| Message | `Hi mum, my phone is broken. This is my new number. Can you send RM500 to this account today? I will explain later.` | High, score 70, confidence limited | The model alone says LEGITIMATE (Technical section); the rules make it High, so confidence is limited. |
+| Message | `Your bank account is locked. Send your password and OTP immediately to avoid arrest.` | High, score 99, confidence strong | Evidence snippets for the request for codes and the threat. |
+| Message | `Hello, our project meeting is at the library tomorrow afternoon.` | Low | The first line says Low does not mean safe. |
+| Message | `Ok noted` | Insufficient evidence, no score | Too short to judge; this is a result, not a low score. |
+| URL | `https://paypal.com.secure-login.example.net/verify` | Elevated, category index 67 | "Official domain used as a disguise"; "SCAMGUARD did not open or visit this link". |
+| URL | `http://192.0.2.10/login` | High | A raw IP address with a login path. |
+| URL | `https://www.maybank2u.com.my/` | Low | An official domain; the index is a category, not a percentage. |
+| Phone | `+49 900 1 234567` | Caution, no score | Premium-rate type; the number alone cannot show intent. |
+| Phone | `+60 12-345 6789` | Insufficient evidence | A valid mobile number says nothing about the caller. |
+| QR | `data/demo/task9/message.png` | High, score 99 (routed to the Message engine) | "Security route: message intelligence", "Original retained: no". |
+| QR | `data/demo/task9/payment.png` | Insufficient evidence | Valid payment structure; a correct checksum does not prove the payee is honest. |
+| QR | `data/demo/task9/invalid_crc.png` | Caution | Broken CRC-16 checksum. |
+
+Before the demo: open the site a minute early, because the free backend may need about a minute to
+wake up after a quiet period. Sign in again if you have been idle for more than 30 minutes.
 
 ### Check before the viva
 
-- **Check before the viva:** the exact date and time of your viva, and whether the deployed commit is
-  still `a657d0c`. If you deploy again (for example to add commit `c445ee8`, which has only report
-  figures), update the cheat sheet.
+- **Check before the viva:** the date and time of your viva, and that the deployed commit is still
+  `3e00eba` (GitHub, branch `main`). If you deploy again, update the cheat sheet.
 - **Check before the viva:** the dates for Gemini being on (7 to 29 November 2026) come from the
   project notes and `docs/IMPROVEMENTS_2026-11-07.md`. Read that file once so you can explain how it
   was switched on.
-- **Check before the viva:** the 6.5 s and 4.5 s production times are single requests. Never call
-  them an average.
-- **Check before the viva:** this guide describes the deployed build `a657d0c`, which has no Content
-  Security Policy and no idle session timeout. On 29 November 2026 there was uncommitted work in
-  this worktree that adds a 30-minute idle timeout (`session_idle_minutes`) and security headers
-  including a Content Security Policy (`frontend/vercel.json`). If that work is committed, tested
-  and deployed before the viva, update Q33, Q37, Q44 and the "Session" row of the cheat sheet, and
-  update the test counts (698 may change).
+- **Check before the viva:** the live timings (29 and 30 November) come from one session each, from
+  one place. Never present them as typical for all users.
 - **Check before the viva:** the rate limits above are the code defaults in `config.py`. If you set
   different values in the Render dashboard, quote those instead.
-- **Check before the viva:** that your report uses the same numbers as this sheet (especially 698
-  tests, v5 results and the 8-participant table). If the report still says 677 or 6 participants
-  anywhere, say which is the latest and why.
+- **Check before the viva:** that your report uses the same numbers as this sheet (703 tests, v5
+  results, the 8-participant table and the live timings).
 - **Check before the viva:** the ages and devices of the 8 first-study participants are not in the
   repository. If the examiner asks, read them from the Google Form responses sheet; do not guess.
