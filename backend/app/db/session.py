@@ -41,3 +41,19 @@ def get_session(request: Request) -> Generator[Session, None, None]:
             session.rollback()
             raise
         # A service must explicitly commit its transaction; reads never implicitly commit.
+
+
+# Yield a separate request-scoped Session whose connection runs in autocommit mode. It is used
+# only for session authentication, where every database operation is one self-contained
+# statement (one lookup, and at most one UPDATE of last_used_at or revoked_at). Autocommit skips
+# the BEGIN and ROLLBACK round trips of an explicit transaction without weakening any check, and
+# it never starts a transaction that a service session could share.
+def get_autocommit_session(request: Request) -> Generator[Session, None, None]:
+    factory: sessionmaker[Session] = request.app.state.session_factory
+    bind = factory.kw["bind"].execution_options(isolation_level="AUTOCOMMIT")
+    with factory(bind=bind) as session:
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise

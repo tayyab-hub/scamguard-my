@@ -109,11 +109,15 @@ def record_submission(
         content = parse_phone_number(data.content).e164
     else:
         content = data.content
-    record = Analysis(input_type=data.input_type, content=content, user_id=user_id)
+    # First durable boundary: the validated intake exists. Analysis runs synchronously in this
+    # request, so the record is saved as PROCESSING in the same commit instead of a second one.
+    record = Analysis(
+        input_type=data.input_type,
+        content=content,
+        user_id=user_id,
+        status=AnalysisStatus.PROCESSING,
+    )
     session.add(record)
-    session.commit()  # First durable boundary: the validated intake exists.
-
-    record.status = AnalysisStatus.PROCESSING
     session.commit()
     try:
         selected_engine = (
@@ -151,10 +155,12 @@ def record_submission(
         log_analysis_failure(record, exc)
         record.status = AnalysisStatus.FAILED
         record.failure_code = f"{data.input_type.value}_ANALYSIS_FAILED"
-    session.commit()
     # PostgreSQL normalizes timestamptz to the connection timezone; refresh keeps POST and GET
-    # representations stable across process restarts.
+    # representations stable across process restarts. Flushing and refreshing before the commit
+    # reads the saved row inside the same transaction, which avoids a separate read transaction.
+    session.flush()
     session.refresh(record)
+    session.commit()
     return detail(record)
 
 
@@ -174,9 +180,8 @@ def record_qr_submission(
         content=persisted_payload(decoded.payload),
         user_id=user_id,
     )
+    record.status = AnalysisStatus.PROCESSING  # saved with the intake in one commit
     session.add(record)
-    session.commit()
-    record.status = AnalysisStatus.PROCESSING
     session.commit()
     try:
         result = qr_engine.analyse(decoded)
@@ -199,8 +204,9 @@ def record_qr_submission(
         log_analysis_failure(record, exc)
         record.status = AnalysisStatus.FAILED
         record.failure_code = "QR_ANALYSIS_FAILED"
-    session.commit()
+    session.flush()
     session.refresh(record)
+    session.commit()
     return detail(record)
 
 

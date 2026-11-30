@@ -10,6 +10,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.gemini.example
 *.pem
 *.key
 *.p12

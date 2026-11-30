@@ -12,12 +12,13 @@ from typing import Annotated
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request
-from sqlalchemy import select, text
+from sqlalchemy import case, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
 from app.db.models import AuthSession, RateLimitBucket, User
-from app.db.session import get_session
+from app.db.session import get_autocommit_session
 
 PASSWORD_HASHER = PasswordHasher(time_cost=3, memory_cost=65_536, parallelism=2, hash_len=32)
 DUMMY_PASSWORD_HASH = PASSWORD_HASHER.hash("SCAMGUARD timing-only password")
@@ -81,9 +82,10 @@ def require_allowed_origin(request: Request) -> None:
         raise ApiError(403, "ORIGIN_NOT_ALLOWED", "This request origin is not allowed.")
 
 
-# Use a separate session for authentication so its reads/last-used commits do not interfere with
-# the analysis service's explicit transaction or repeatable-read snapshot.
-Database = Annotated[Session, Depends(get_session, use_cache=False)]
+# Use a separate autocommit session for authentication so its reads/last-used updates do not
+# interfere with the analysis service's explicit transaction or repeatable-read snapshot. Each of
+# its operations is a single statement, so autocommit keeps them atomic.
+Database = Annotated[Session, Depends(get_autocommit_session, use_cache=False)]
 
 
 # Digest the cookie, join it to its user and reject missing, expired, idle or revoked sessions
@@ -136,8 +138,9 @@ def require_csrf(
 
 
 # Increment a database bucket for scope plus discriminator, committing the attempt even if it is
-# denied. A transaction advisory lock serializes concurrent increments across workers. Exceeding
-# the fixed window budget raises 429 with Retry-After.
+# denied. A single INSERT ... ON CONFLICT DO UPDATE serializes concurrent increments across
+# workers through the bucket's row lock. Exceeding the fixed window budget raises 429 with
+# Retry-After.
 def enforce_rate_limit(
     request: Request,
     session: Session,
@@ -148,23 +151,28 @@ def enforce_rate_limit(
     window: timedelta,
 ) -> None:
     key_hash = secret_hash(request, f"rate:{scope}:{discriminator}")
-    advisory_key = int.from_bytes(bytes.fromhex(key_hash[:16]), byteorder="big", signed=True)
-    session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": advisory_key})
     now = datetime.now(UTC)
-    bucket = session.get(RateLimitBucket, key_hash)
-    if bucket is None:
-        bucket = RateLimitBucket(
-            key_hash=key_hash, scope=scope, window_started_at=now, request_count=1
+    # One atomic upsert replaces lock + read + write. ON CONFLICT DO UPDATE locks the bucket row,
+    # so concurrent increments are serialised exactly as the former advisory lock did, and a
+    # race on the first insert falls through to the update instead of failing.
+    buckets = RateLimitBucket.__table__
+    expired = buckets.c.window_started_at <= now - window
+    statement = (
+        insert(buckets)
+        .values(key_hash=key_hash, scope=scope, window_started_at=now, request_count=1)
+        .on_conflict_do_update(
+            index_elements=[buckets.c.key_hash],
+            set_={
+                "window_started_at": case((expired, now), else_=buckets.c.window_started_at),
+                "request_count": case((expired, 1), else_=buckets.c.request_count + 1),
+            },
         )
-        session.add(bucket)
-    elif bucket.window_started_at <= now - window:
-        bucket.window_started_at = now
-        bucket.request_count = 1
-    else:
-        bucket.request_count += 1
+        .returning(buckets.c.request_count, buckets.c.window_started_at)
+    )
+    request_count, window_started_at = session.execute(statement).one()
     session.commit()
-    if bucket.request_count > limit:
-        retry_after = max(1, int((bucket.window_started_at + window - now).total_seconds()))
+    if request_count > limit:
+        retry_after = max(1, int((window_started_at + window - now).total_seconds()))
         raise ApiError(
             429,
             "RATE_LIMITED",

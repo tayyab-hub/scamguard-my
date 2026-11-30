@@ -8,8 +8,10 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID, uuid4
 
@@ -20,8 +22,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.core.auth import enforce_rate_limit
 from app.core.config import Settings
-from app.db.models import Analysis, AuthSession, PasswordResetToken, User
+from app.core.errors import ApiError
+from app.db.models import Analysis, AuthSession, PasswordResetToken, RateLimitBucket, User
 from app.db.session import build_engine
 from app.main import create_app
 from tests.qr_fixtures import qr_image_bytes
@@ -723,3 +727,50 @@ def test_password_reset_request_and_confirmation_use_database_rate_limits(auth_d
         )
         assert blocked.status_code == 429
         assert int(blocked.headers["retry-after"]) > 0
+
+
+# Run one rate-limit increment in its own session, as a separate request would, and report
+# whether it was allowed.
+def _rate_limit_attempt(config, engine, limit):
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(settings=config)))
+    with Session(engine) as session:
+        try:
+            enforce_rate_limit(
+                request,
+                session,
+                scope="analysis",
+                discriminator="concurrency-check",
+                limit=limit,
+                window=timedelta(minutes=1),
+            )
+        except ApiError as error:
+            assert error.status_code == 429
+            return False
+    return True
+
+
+def test_concurrent_rate_limit_increments_are_counted_exactly(auth_database):
+    config, engine = auth_database
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE TABLE auth_rate_limits"))
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        allowed = list(pool.map(lambda _: _rate_limit_attempt(config, engine, 5), range(12)))
+    assert allowed.count(True) == 5
+    with Session(engine) as session:
+        assert session.scalars(select(RateLimitBucket.request_count)).one() == 12
+
+
+def test_rate_limit_window_restarts_after_it_expires(auth_database):
+    config, engine = auth_database
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE TABLE auth_rate_limits"))
+    assert _rate_limit_attempt(config, engine, 1) is True
+    assert _rate_limit_attempt(config, engine, 1) is False
+    with engine.begin() as connection:
+        connection.execute(
+            text("UPDATE auth_rate_limits SET window_started_at = :old"),
+            {"old": datetime.now(UTC) - timedelta(minutes=2)},
+        )
+    assert _rate_limit_attempt(config, engine, 1) is True
+    with Session(engine) as session:
+        assert session.scalars(select(RateLimitBucket.request_count)).one() == 1
