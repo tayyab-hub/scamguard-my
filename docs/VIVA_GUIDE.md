@@ -469,17 +469,25 @@ dashboard sent data to an outside company. I now check the live system, not only
 lesson: measure the whole request on the live system. My engines needed milliseconds, but database
 round trips made each analysis take 4.5 seconds until I reduced them.
 
-**Q46. Did you compare your engine with Gemini?**
-I prepared it and ran a trial, but I could not run the real test. There is a script
-(`backend/experiments/evaluate_external_ai.py`), a new sealed set of 200 synthetic messages (v6) and
-a decision rule written before opening it, which needs valid answers for at least 90% of messages.
-On 30 November I ran a trial on 35 messages from v4, which I had already used. The free Gemini tier
-answered only 21 of them: most later requests got HTTP 429 RESOURCE_EXHAUSTED (free quota used up)
-and a few timed out. So I did not open v6, and I claim nothing about Gemini. For the 5 genuine
-messages it did answer, Gemini's own risk value would have given Caution where my engine gave Low,
-but 5 messages prove nothing. A paid tier would be needed for a fair, complete run. The review stays switched off, and all my results come
-from the local engines. With the unpaid API I would only send synthetic messages, because Google may
-let human reviewers read unpaid prompts.
+**Q46. Did you compare your engine with Gemini, and what happened?**
+Yes, once, on a sealed set of 200 synthetic messages (v6: 80 scam, 100 genuine, 20 spam), with a
+rule written before I opened it. The free quota of gemini-3.5-flash ran out in a trial, so I used
+gemini-3.5-flash-lite, which answered all 200. Four set-ups:
+
+| Set-up | Scams warned | Genuine warned | Genuine Elevated+ |
+| --- | --- | --- | --- |
+| A local engine (live) | 70/80 | 37/100 | 8 |
+| B existing hybrid (Gemini can only raise) | 72/80 | 38/100 | 8 |
+| C Gemini only | 80/80 | 67/100 | 7 |
+| D two-way hybrid (Gemini can lower a weak model-only Caution) | 72/80 | 31/100 | 8 |
+
+Simple answer: Gemini alone catches every scam but cries wolf on two thirds of genuine messages.
+Used carefully as a second opinion (D), it removed 6 false warnings without losing a scam, which
+met my rule. But 6 is just above my threshold of 5 and the McNemar p-value is 0.07, so it is not
+statistically significant. It is one model, a small synthetic set and the free tier (Google may
+read free-tier prompts). So the live site stays local-only, and D is future work on a paid,
+data-protected tier with the consent box.
+Quote: `data/challenge_v6/` (results and decision rule); report Section 4.1.8.
 
 ---
 

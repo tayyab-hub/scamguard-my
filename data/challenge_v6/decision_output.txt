@@ -1,0 +1,16 @@
+﻿rows 200 | review status {'COMPLETED': 200} | retries 1
+valid reviewer answers: 200/200 = 100.0%
+A_local        scam warned 70/80 = 87.5% (78.5-93.1); scam E+ 58/80 = 72.5% (61.9-81.1); genuine warned 37/100 = 37.0% (28.2-46.8); genuine E+ 8/100 = 8.0% (4.1-15.0); spam warned 12/20 = 60.0% (38.7-78.1)
+B_hybrid_up    scam warned 72/80 = 90.0% (81.5-94.8); scam E+ 59/80 = 73.8% (63.2-82.1); genuine warned 38/100 = 38.0% (29.1-47.8); genuine E+ 8/100 = 8.0% (4.1-15.0); spam warned 12/20 = 60.0% (38.7-78.1)
+C_gemini_only  scam warned 80/80 = 100.0% (95.4-100.0); scam E+ 80/80 = 100.0% (95.4-100.0); genuine warned 67/100 = 67.0% (57.3-75.4); genuine E+ 7/100 = 7.0% (3.4-13.7); spam warned 18/20 = 90.0% (69.9-97.2)
+D_hybrid_bi    scam warned 72/80 = 90.0% (81.5-94.8); scam E+ 59/80 = 73.8% (63.2-82.1); genuine warned 31/100 = 31.0% (22.8-40.6); genuine E+ 8/100 = 8.0% (4.1-15.0); spam warned 10/20 = 50.0% (29.9-70.1)
+A_local        en: scam warned 35/40, genuine warned 23/50 | ms_mixed: scam warned 35/40, genuine warned 14/50
+B_hybrid_up    en: scam warned 36/40, genuine warned 23/50 | ms_mixed: scam warned 36/40, genuine warned 15/50
+C_gemini_only  en: scam warned 40/40, genuine warned 33/50 | ms_mixed: scam warned 40/40, genuine warned 34/50
+D_hybrid_bi    en: scam warned 36/40, genuine warned 20/50 | ms_mixed: scam warned 36/40, genuine warned 11/50
+
+Pre-registered rule (hybrid vs A):
+B_hybrid_up: genuine warned 37->38 (criterion 1 False); scams warned 70->72, scam E+ 58->59 (2 True); genuine E+ 8->8 (3 True); valid answers (4 True); McNemar genuine 0 vs 1 p=1.000; scams 0 vs 2 p=0.500; MEANINGFULLY BETTER: False
+D_hybrid_bi: genuine warned 37->31 (criterion 1 True); scams warned 70->72, scam E+ 58->59 (2 True); genuine E+ 8->8 (3 True); valid answers (4 True); McNemar genuine 7 vs 1 p=0.070; scams 0 vs 2 p=0.500; MEANINGFULLY BETTER: True
+C vs A (benchmark only): genuine 8 fewer vs 38 more warnings p=0.0000; scams 0 lost vs 10 gained p=0.0020
+median extra seconds per message (incl. 8 s pacing): 0.0015567999944323674

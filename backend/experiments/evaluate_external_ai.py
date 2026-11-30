@@ -106,6 +106,8 @@ def main():
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
     offset = int(sys.argv[sys.argv.index("--offset") + 1]) if "--offset" in sys.argv else 0
     key, model = load_key()
+    if "--model" in sys.argv:  # choose the model without editing the private key file
+        model = sys.argv[sys.argv.index("--model") + 1]
     settings = Settings(
         _env_file=None, app_env="test", ai_review_enabled=False, phishing_feed_enabled=False
     )
